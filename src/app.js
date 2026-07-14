@@ -71,7 +71,13 @@ async function init() {
     onEnter: () => setFpUi(true, controls),
     // Com o inventário aberto o lock solta-se mas continuamos "no mundo".
     onExit: () => { if (!fpInventoryOpen) setFpUi(false, controls); },
-    onError: () => status('O browser não deixou entrar no mundo. Clica na página e tenta outra vez.'),
+    // Lock recusado (inicial ou ao voltar do inventário): repõe o editor.
+    onError: () => {
+      fpInventoryOpen = false;
+      document.getElementById('paletteFull').classList.add('hidden');
+      setFpUi(false, controls);
+      status('O browser não deixou entrar no mundo. Clica na página e tenta outra vez.');
+    },
   });
   sceneCtx.addTick((dt) => fp.tick(dt));
   document.getElementById('modeBtn').addEventListener('click', () => {
