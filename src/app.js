@@ -52,7 +52,7 @@ async function init() {
   const layerPlane = createLayerPlane(sceneCtx.scene, model.size);
   layerCtl = createLayerControl({
     host: document.getElementById('layerHost'),
-    sizeY: model.size.y,
+    getSizeY: () => model.size.y,
     onChange: (st) => {
       layerPlane.update(st);
       refreshMeshes(meshes);
@@ -65,9 +65,10 @@ async function init() {
   tools.setBlock(activeBlockId);
 
   const fp = createFpControls(sceneCtx.camera, canvas, {
-    size: model.size,
+    getSize: () => model.size,
     onEnter: () => setFpUi(true, controls),
     onExit: () => setFpUi(false, controls),
+    onError: () => status('O browser não deixou entrar no mundo. Clica na página e tenta outra vez.'),
   });
   sceneCtx.addTick((dt) => fp.tick(dt));
   document.getElementById('modeBtn').addEventListener('click', () => {

@@ -34,7 +34,9 @@ export function castRay(model, ray, opts = {}) {
     : planeIntersection(ox, oy, oz, dx, dy, dz, plane, tEntry, sx, sz);
 
   function nearest(solidHit) {
-    if (planeHit && (!solidHit || planeHit.distance <= solidHit.distance)) return planeHit;
+    // Em empate ganha o sólido: visto de baixo, a face do voxel e o plano da
+    // camada coincidem, e apagar/pintar têm de conseguir atingir o voxel.
+    if (planeHit && (!solidHit || planeHit.distance < solidHit.distance)) return planeHit;
     return solidHit;
   }
 

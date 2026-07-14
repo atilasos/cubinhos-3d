@@ -11,9 +11,11 @@ Cubinhos 3D é uma aplicação estática para alunos do 1.º ciclo planearem con
 5. **Botão direito + arrastar** roda a câmara à volta da maquete. **Roda do rato** faz zoom.
 6. ViewCube no canto direito salta para vistas alinhadas. ⟲ ⟳ rodam 45°. 🏠 (ou `Espaço`) repõe.
 7. **Guardar / Abrir** mantém o projecto no browser. **Descarregar .mcstructure** exporta para Minecraft Education.
-8. **📋 O meu plano** é o instrumento de planeamento (inspirado no trabalho de projeto do MEM): nome da obra, intenção, a quem vai ser mostrada, etapas do trabalho e reflexão sobre o que mudou entre o plano e a obra.
-9. **🗺️ Vistas** gera o plano de construção: vistas de cima/frente/trás/esquerda/direita (alinhadas com os botões do ViewCube) com numeração de quadrados, sombra por profundidade, lista de blocos necessários e folha imprimível para construir no Minecraft e comunicar à turma.
-10. **Usar no Minecraft** abre três caminhos: ficheiro `.mcstructure`, código MakeCode para o Code Builder (`blocks.place`/`blocks.fill`, comando de chat `construir`) e código para o Agente (constrói camada a camada, comando `agente`). Blocos sem equivalente no MakeCode (lama, casca, mármore, tijolo escuro) são trocados por aproximações e assinalados no código.
+8. **🎮 Entrar no mundo** muda para o modo jogo: voas dentro da construção como no Minecraft (rato olha, `WASD` move, `Espaço`/`Shift` sobe e desce, `Esc` sai). Botão esquerdo usa a ferramenta ativa; botão direito coloca sempre o bloco escolhido.
+9. **📐 Camadas** liga o plano de trabalho: sobe e desce a camada com ▲▼, constrói diretamente sobre a grelha dourada (mesmo no ar) e usa "👁 Só até aqui" para esconder tudo acima da camada e trabalhar dentro da obra.
+10. **📋 O meu plano** é o instrumento de planeamento (inspirado no trabalho de projeto do MEM): nome da obra, intenção, a quem vai ser mostrada, etapas do trabalho e reflexão sobre o que mudou entre o plano e a obra.
+11. **🗺️ Vistas** gera o plano de construção: vistas de cima/frente/trás/esquerda/direita (alinhadas com os botões do ViewCube) com numeração de quadrados, sombra por profundidade, lista de blocos necessários e folha imprimível para construir no Minecraft e comunicar à turma.
+12. **Usar no Minecraft** abre três caminhos: ficheiro `.mcstructure`, código MakeCode para o Code Builder (`blocks.place`/`blocks.fill`, comando de chat `construir`) e código para o Agente (constrói camada a camada, comando `agente`). Blocos sem equivalente no MakeCode (lama, casca, mármore, tijolo escuro) são trocados por aproximações e assinalados no código.
 
 ## Importar no Minecraft Education / Bedrock
 
@@ -44,7 +46,7 @@ Incluído:
 Fora de escopo:
 - multiplayer, contas, base de dados;
 - inventário completo, redstone, entidades, mobs, NBT avançado;
-- WASD, física, gravidade, andar dentro do mundo;
+- física, gravidade e colisões no modo jogo (é voo livre, tipo espectador);
 - texturas Minecraft oficiais (problemas de copyright — usamos procedurais);
 - tablets/toque (próxima fase).
 

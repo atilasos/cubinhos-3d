@@ -124,3 +124,11 @@ test('maxY e plane juntos: corte esconde o bloco e o plano recebe o alvo', () =>
   assert.equal(hit.kind, 'layer');
   assert.deepEqual(hit.ghostVoxel, [16, 3, 16]);
 });
+
+test('plane: em empate exato o voxel ganha (visto de baixo)', () => {
+  const model = createModel();
+  setVoxel(model, 5, 2, 5, 'minecraft:stone');
+  const hit = castRay(model, { origin: [5.5, 0.2, 5.5], dir: [0, 1, 0] }, { plane: 2 });
+  assert.equal(hit.kind, 'voxel');
+  assert.deepEqual(hit.voxel, [5, 2, 5]);
+});

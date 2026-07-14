@@ -1,7 +1,8 @@
 // Controlo de camadas: liga/desliga o plano de trabalho, sobe/desce a camada
 // e corta a vista acima dela ("só até aqui") para trabalhar dentro da obra.
 
-export function createLayerControl({ host, sizeY, onChange }) {
+// getSizeY é uma função: o tamanho do modelo pode mudar ao abrir/importar.
+export function createLayerControl({ host, getSizeY, onChange }) {
   const state = { active: false, y: 0, cut: false };
 
   host.innerHTML = `
@@ -27,7 +28,7 @@ export function createLayerControl({ host, sizeY, onChange }) {
     sync();
   });
   host.querySelector('[data-up]').addEventListener('click', () => {
-    state.y = Math.min(sizeY - 1, state.y + 1);
+    state.y = Math.min(getSizeY() - 1, state.y + 1);
     sync();
   });
   host.querySelector('[data-down]').addEventListener('click', () => {
@@ -49,16 +50,17 @@ export function createLayerControl({ host, sizeY, onChange }) {
     onChange({ ...state });
   }
 
-  // Opções para castRay conforme o estado atual.
+  // Opções para castRay conforme o estado atual (camada presa ao modelo atual).
   function rayOpts() {
     if (!state.active) return {};
-    const opts = { plane: state.y };
-    if (state.cut) opts.maxY = state.y;
+    const y = Math.min(state.y, getSizeY() - 1);
+    const opts = { plane: y };
+    if (state.cut) opts.maxY = y;
     return opts;
   }
 
   function maxY() {
-    return state.active && state.cut ? state.y : Infinity;
+    return state.active && state.cut ? Math.min(state.y, getSizeY() - 1) : Infinity;
   }
 
   function getState() { return { ...state }; }
