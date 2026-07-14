@@ -11,23 +11,29 @@ const SPECIAL  = 'Materiais especiais';
 export const BLOCKS = [
   { id: 'minecraft:air', name: 'Ar', color: '#f8fafc', category: 'Sistema', empty: true },
 
-  // ── Atlas natural (4×4) ────────────────────────────────────────────
-  { id: 'minecraft:grass_block',   name: 'Relva',         color: '#5b9b3a', category: NATURE, atlas: 'natural', col: 0, row: 0 },
-  { id: 'minecraft:dirt',          name: 'Terra',         color: '#866043', category: NATURE, atlas: 'natural', col: 1, row: 0 },
-  { id: 'minecraft:sand',          name: 'Areia',         color: '#d9c47a', category: NATURE, atlas: 'natural', col: 2, row: 0 },
-  { id: 'minecraft:snow',          name: 'Neve',          color: '#f7fbff', category: NATURE, atlas: 'natural', col: 3, row: 0 },
-  { id: 'minecraft:ice',           name: 'Gelo',          color: '#9bd6ff', category: NATURE, atlas: 'natural', col: 0, row: 1 },
-  { id: 'minecraft:clay',          name: 'Argila',        color: '#a7b0bd', category: NATURE, atlas: 'natural', col: 1, row: 1 },
-  { id: 'minecraft:stone',         name: 'Pedra',         color: '#7d7d7d', category: STONE,  atlas: 'natural', col: 2, row: 1 },
-  { id: 'minecraft:cobblestone',   name: 'Calçada',       color: '#6f6f6f', category: STONE,  atlas: 'natural', col: 3, row: 1 },
-  { id: 'minecraft:gravel',        name: 'Cascalho',      color: '#857f78', category: NATURE, atlas: 'natural', col: 0, row: 2 },
-  { id: 'minecraft:mud',           name: 'Lama',          color: '#3a2e26', category: NATURE, atlas: 'natural', col: 1, row: 2 },
-  { id: 'minecraft:birch_log',     name: 'Tronco claro',  color: '#d6c17b', category: WOOD,   atlas: 'natural', col: 2, row: 2 },
-  { id: 'minecraft:oak_log',       name: 'Tronco médio',  color: '#7a5b32', category: WOOD,   atlas: 'natural', col: 3, row: 2 },
-  { id: 'minecraft:dark_oak_log',  name: 'Tronco escuro', color: '#3a2818', category: WOOD,   atlas: 'natural', col: 0, row: 3 },
-  { id: 'minecraft:oak_planks',    name: 'Tábuas',        color: '#b98b4b', category: WOOD,   atlas: 'natural', col: 1, row: 3 },
-  { id: 'minecraft:oak_wood',      name: 'Casca',         color: '#5d4222', category: WOOD,   atlas: 'natural', col: 2, row: 3 },
-  { id: 'minecraft:oak_leaves',    name: 'Folhas',        color: '#4a7d2a', category: NATURE, atlas: 'natural', col: 3, row: 3 },
+  // ── Atlas natural (4×6, células 16×16 geradas por tools/generate-atlases.mjs) ──
+  // `faces` define células por face (top/bottom/side) para blocos tipo Minecraft;
+  // (col, row) continua a ser a célula principal (swatches, ghost, vistas laterais).
+  { id: 'minecraft:grass_block',   name: 'Relva',         color: '#5b9b3a', category: NATURE, atlas: 'natural', col: 1, row: 0,
+    faces: { top: { col: 0, row: 0 }, bottom: { col: 2, row: 0 }, side: { col: 1, row: 0 } } },
+  { id: 'minecraft:dirt',          name: 'Terra',         color: '#866043', category: NATURE, atlas: 'natural', col: 2, row: 0 },
+  { id: 'minecraft:sand',          name: 'Areia',         color: '#d9c47a', category: NATURE, atlas: 'natural', col: 3, row: 0 },
+  { id: 'minecraft:snow',          name: 'Neve',          color: '#f7fbff', category: NATURE, atlas: 'natural', col: 0, row: 1 },
+  { id: 'minecraft:ice',           name: 'Gelo',          color: '#9bd6ff', category: NATURE, atlas: 'natural', col: 1, row: 1 },
+  { id: 'minecraft:clay',          name: 'Argila',        color: '#a7b0bd', category: NATURE, atlas: 'natural', col: 2, row: 1 },
+  { id: 'minecraft:stone',         name: 'Pedra',         color: '#7d7d7d', category: STONE,  atlas: 'natural', col: 3, row: 1 },
+  { id: 'minecraft:cobblestone',   name: 'Calçada',       color: '#6f6f6f', category: STONE,  atlas: 'natural', col: 0, row: 2 },
+  { id: 'minecraft:gravel',        name: 'Cascalho',      color: '#857f78', category: NATURE, atlas: 'natural', col: 1, row: 2 },
+  { id: 'minecraft:mud',           name: 'Lama',          color: '#3a2e26', category: NATURE, atlas: 'natural', col: 2, row: 2 },
+  { id: 'minecraft:birch_log',     name: 'Tronco claro',  color: '#d6c17b', category: WOOD,   atlas: 'natural', col: 3, row: 2,
+    faces: { top: { col: 2, row: 4 }, bottom: { col: 2, row: 4 }, side: { col: 3, row: 2 } } },
+  { id: 'minecraft:oak_log',       name: 'Tronco médio',  color: '#7a5b32', category: WOOD,   atlas: 'natural', col: 0, row: 3,
+    faces: { top: { col: 1, row: 4 }, bottom: { col: 1, row: 4 }, side: { col: 0, row: 3 } } },
+  { id: 'minecraft:dark_oak_log',  name: 'Tronco escuro', color: '#3a2818', category: WOOD,   atlas: 'natural', col: 1, row: 3,
+    faces: { top: { col: 3, row: 4 }, bottom: { col: 3, row: 4 }, side: { col: 1, row: 3 } } },
+  { id: 'minecraft:oak_planks',    name: 'Tábuas',        color: '#b98b4b', category: WOOD,   atlas: 'natural', col: 2, row: 3 },
+  { id: 'minecraft:oak_wood',      name: 'Casca',         color: '#5d4222', category: WOOD,   atlas: 'natural', col: 3, row: 3 },
+  { id: 'minecraft:oak_leaves',    name: 'Folhas',        color: '#4a7d2a', category: NATURE, atlas: 'natural', col: 0, row: 4 },
 
   // ── Atlas cor (8×4) — concrete rows 0-1, wool rows 2-3 ─────────────
   { id: 'minecraft:white_concrete',      name: 'Branco',         color: '#f2f3f3', category: CONCRETE, atlas: 'color', col: 0, row: 0 },

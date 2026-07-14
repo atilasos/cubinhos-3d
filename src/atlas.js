@@ -4,7 +4,7 @@
 // `1 - (row + 1) / rows`.
 
 export const ATLASES = {
-  natural: { path: './assets/blocks/atlas-natural.png', cols: 4, rows: 4 },
+  natural: { path: './assets/blocks/atlas-natural.png', cols: 4, rows: 6 },
   color:   { path: './assets/blocks/atlas-cor.png',     cols: 8, rows: 4 },
   special: { path: './assets/blocks/atlas-especial.png', cols: 4, rows: 4 },
 };
