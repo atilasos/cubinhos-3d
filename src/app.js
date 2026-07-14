@@ -15,6 +15,7 @@ import { createExportPanel } from './export-panel.js';
 import { createMemPlan } from './mem-plan.js';
 import { createLayerPlane } from './layer-plane.js';
 import { createLayerControl } from './layer-control.js';
+import { createFpControls } from './fp-controls.js';
 
 const STORAGE_KEY = 'cubinhos3d:project';
 
@@ -63,9 +64,20 @@ async function init() {
   });
   tools.setBlock(activeBlockId);
 
+  const fp = createFpControls(sceneCtx.camera, canvas, {
+    size: model.size,
+    onEnter: () => setFpUi(true, controls),
+    onExit: () => setFpUi(false, controls),
+  });
+  sceneCtx.addTick((dt) => fp.tick(dt));
+  document.getElementById('modeBtn').addEventListener('click', () => {
+    if (fp.isEnabled()) fp.exit();
+    else fp.enter();
+  });
+
   renderPalette(tools);
   refreshMeshes(meshes);
-  wireCanvasInput(sceneCtx, meshes, ghost, tools);
+  wireCanvasInput(sceneCtx, meshes, ghost, tools, fp);
   wireToolButtons(tools, meshes);
   const memPlan = wireViewsPanel();
   wireFileButtons(meshes, memPlan);
@@ -87,12 +99,14 @@ async function loadAtlasImages() {
 }
 
 // ----- Canvas input → raycaster → tools/ghost --------------------------------
-function wireCanvasInput(sceneCtx, meshes, ghost, tools) {
+function wireCanvasInput(sceneCtx, meshes, ghost, tools, fp) {
   const ndc = new THREE.Vector2();
   const ray = new THREE.Raycaster();
   let painting = false;
 
   function pointerToTarget(e) {
+    // No modo jogo o alvo vem sempre do centro do ecrã (mira).
+    if (fp.isEnabled()) return castRay(model, fp.getRay(), layerCtl.rayOpts());
     const rect = canvas.getBoundingClientRect();
     ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -104,16 +118,39 @@ function wireCanvasInput(sceneCtx, meshes, ghost, tools) {
     );
   }
 
-  canvas.addEventListener('pointermove', (e) => {
-    const target = pointerToTarget(e);
+  function showTargetGhost(target) {
     if (!target) { ghost.hide(); return; }
     if (tools.getTool() === 'erase' && target.kind === 'voxel') ghost.showErase(target.voxel);
     else if (target.ghostVoxel) ghost.showBuild(activeBlockId, target.ghostVoxel);
     else ghost.hide();
+  }
+
+  // No modo jogo a mira mexe-se com o olhar: atualiza o fantasma a cada frame.
+  sceneCtx.addTick(() => {
+    if (fp.isEnabled()) showTargetGhost(castRay(model, fp.getRay(), layerCtl.rayOpts()));
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const target = pointerToTarget(e);
+    showTargetGhost(target);
     if (painting && target) tools.applyAt(target);
   });
 
   canvas.addEventListener('pointerdown', (e) => {
+    // Modo jogo, botão direito: colocar o bloco ativo (hábito Minecraft),
+    // seja qual for a ferramenta escolhida.
+    if (fp.isEnabled() && e.button === 2) {
+      const target = pointerToTarget(e);
+      if (!target) return;
+      const prevTool = tools.getTool();
+      tools.setTool('build');
+      tools.startStroke();
+      tools.applyAt(target);
+      const changes = tools.endStroke();
+      tools.setTool(prevTool);
+      if (changes.length) { history.commit(model); saveLocal(); }
+      return;
+    }
     if (e.button !== 0) return;
     painting = true;
     tools.startStroke();
@@ -156,6 +193,18 @@ function wireToolButtons(tools, meshes) {
 
   document.getElementById('undoBtn').addEventListener('click', () => undo(meshes));
   document.getElementById('redoBtn').addEventListener('click', () => redo(meshes));
+}
+
+// ----- Modo jogo: alternância de UI -------------------------------------------
+function setFpUi(on, controls) {
+  controls.setEnabled(!on);
+  document.body.classList.toggle('fp-mode', on);
+  document.getElementById('crosshair').classList.toggle('hidden', !on);
+  document.getElementById('fpHint').classList.toggle('hidden', !on);
+  const btn = document.getElementById('modeBtn');
+  btn.textContent = on ? '🚪 Sair do mundo' : '🎮 Entrar no mundo';
+  btn.setAttribute('aria-pressed', String(on));
+  if (on) status('Estás dentro do mundo! Esquerdo usa a ferramenta, direito põe blocos.');
 }
 
 function activateTool(name, tools) {

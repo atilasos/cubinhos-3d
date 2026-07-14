@@ -137,6 +137,31 @@ h1, h2, h3, .brand-name { font-family: "Pixelify Sans", "Fredoka", system-ui, sa
 .viewcube-arrows button { width: 30px; font-size: 14px; }
 .viewcube .home { width: 42px; height: 42px; border-radius: 3px; font-size: 20px; padding: 0; }
 
+/* ── Modo jogo (primeira pessoa) ───────────────────────────────────────── */
+.crosshair {
+  position: absolute; left: 50%; top: 50%;
+  width: 18px; height: 18px;
+  transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 5;
+}
+.crosshair::before, .crosshair::after {
+  content: ""; position: absolute; background: rgba(255,255,255,.9);
+  mix-blend-mode: difference;
+}
+.crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+.crosshair::after { left: 0; top: 8px; width: 18px; height: 2px; }
+.crosshair.hidden, .fp-hint.hidden { display: none; }
+.fp-hint {
+  position: absolute; left: 50%; bottom: 84px;
+  transform: translateX(-50%);
+  font-family: "Pixelify Sans", monospace; font-size: 13px;
+  color: var(--mc-text-light); text-shadow: 1px 1px 0 rgba(0,0,0,.7);
+  background: rgba(30,30,31,.75);
+  border: 2px solid #151516; border-radius: 3px;
+  padding: 5px 12px; z-index: 5; pointer-events: none;
+}
+body.fp-mode #viewcubeHost, body.fp-mode #layerHost { display: none; }
+
 /* ── Controlo de camadas ───────────────────────────────────────────────── */
 #layerHost {
   position: absolute; top: 288px; right: 10px; z-index: 5;

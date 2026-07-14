@@ -24,6 +24,7 @@
       <span class="brand-name">Cubinhos 3D</span>
     </div>
     <div class="topbar-actions">
+      <button id="modeBtn" type="button" aria-pressed="false">🎮 Entrar no mundo</button>
       <button id="newProject" type="button">Nova construção</button>
       <button id="loadLocal" type="button">Abrir</button>
       <button id="saveLocal" type="button">Guardar</button>
@@ -52,6 +53,8 @@
       <canvas id="canvas3d" aria-label="Cena 3D de construção"></canvas>
       <div id="viewcubeHost"></div>
       <div id="layerHost" aria-label="Camadas"></div>
+      <div id="crosshair" class="crosshair hidden" aria-hidden="true"></div>
+      <div id="fpHint" class="fp-hint hidden">WASD mover · Espaço subir · Shift descer · Esc sair</div>
       <div class="palette-drawer" id="paletteDrawer" data-state="open">
         <button class="palette-toggle" id="paletteToggle" aria-label="Mostrar/esconder paleta">▾</button>
         <div class="palette-strip" id="paletteStrip" role="list"></div>
