@@ -37,10 +37,12 @@ h1, h2, h3, .brand-name { font-family: "Pixelify Sans", "Fredoka", system-ui, sa
 
 /* ── Topbar de pedra com faixa de relva ────────────────────────────────── */
 .topbar {
-  height: 52px;
+  min-height: 52px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 0 12px;
+  row-gap: 4px;
+  padding: 6px 12px;
   background: linear-gradient(#3a3b3c, var(--mc-panel));
   border-bottom: 4px solid var(--mc-green);
   box-shadow: 0 4px 0 #79553a;    /* terra por baixo da relva */
