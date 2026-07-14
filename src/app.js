@@ -12,6 +12,7 @@ import { ATLASES } from './atlas.js';
 import { loadBlockAtlases } from './textures.js';
 import { createViewsPanel } from './plan-panel.js';
 import { createExportPanel } from './export-panel.js';
+import { createMemPlan } from './mem-plan.js';
 
 const STORAGE_KEY = 'cubinhos3d:project';
 
@@ -212,23 +213,32 @@ function swatchDataUrl(block) {
 
 // ----- Plano de construção (vistas + materiais) -------------------------------
 function wireViewsPanel() {
+  const memPlan = createMemPlan({
+    host: document.getElementById('planPanel'),
+    onStatus: status,
+  });
   const panel = createViewsPanel({
     host: document.getElementById('viewsPanel'),
     model,
     atlasImages,
+    getProjectMeta: () => memPlan.getMeta(),
   });
-  document.getElementById('viewsBtn').addEventListener('click', () => panel.toggle());
-
   const exporter = createExportPanel({
     host: document.getElementById('exportPanel'),
     model,
     onDownload: () => downloadMcStructure(model, 'cubinhos-3d.mcstructure'),
     onStatus: status,
   });
-  document.getElementById('exportStructure').addEventListener('click', () => {
-    panel.close();
-    exporter.toggle();
-  });
+
+  // Um diálogo de cada vez: abrir um fecha os outros.
+  const dialogs = [memPlan, panel, exporter];
+  function show(dialog) {
+    for (const d of dialogs) if (d !== dialog) d.close();
+    dialog.toggle();
+  }
+  document.getElementById('planBtn').addEventListener('click', () => show(memPlan));
+  document.getElementById('viewsBtn').addEventListener('click', () => show(panel));
+  document.getElementById('exportStructure').addEventListener('click', () => show(exporter));
 }
 
 // ----- File / storage --------------------------------------------------------

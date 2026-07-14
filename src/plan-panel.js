@@ -61,11 +61,13 @@ export function createViewsPanel({ host, model, atlasImages, getProjectMeta }) {
   function renderMeta() {
     const el = host.querySelector('[data-meta]');
     const meta = getProjectMeta?.();
-    const bits = [];
-    if (meta?.name) bits.push(`<strong>${escapeHtml(meta.name)}</strong>`);
-    if (meta?.audience) bits.push(`Vamos mostrar a: ${escapeHtml(meta.audience)}`);
-    el.hidden = bits.length === 0;
-    el.innerHTML = bits.join(' · ');
+    const lines = [];
+    if (meta?.name) lines.push(`<strong>${escapeHtml(meta.name)}</strong>`);
+    if (meta?.intent) lines.push(`O que queremos construir: ${escapeHtml(meta.intent)}`);
+    if (meta?.audience) lines.push(`Vamos mostrar a: ${escapeHtml(meta.audience)}`);
+    if (meta?.reflection) lines.push(`O que mudou pelo caminho: ${escapeHtml(meta.reflection)}`);
+    el.hidden = lines.length === 0;
+    el.innerHTML = lines.join('<br>');
   }
 
   function renderViews() {

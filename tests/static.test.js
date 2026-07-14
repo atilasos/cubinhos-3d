@@ -124,6 +124,29 @@ test('app.js has keyboard shortcuts for tools 1, 2, 3, 4', async () => {
   assert.match(src, /'4'/);
 });
 
+// ── Painéis: plano MEM, vistas, exportação ───────────────────────────────────
+
+test('botões e diálogos do plano, vistas e exportação estão presentes', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="planBtn"/);
+  assert.match(html, /id="viewsBtn"/);
+  assert.match(html, /id="planPanel"/);
+  assert.match(html, /id="viewsPanel"/);
+  assert.match(html, /id="exportPanel"/);
+});
+
+test('app.js liga os painéis de plano, vistas e exportação', async () => {
+  const src = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(src, /createMemPlan/);
+  assert.match(src, /createViewsPanel/);
+  assert.match(src, /createExportPanel/);
+});
+
+test('Pixelify Sans (display Minecraft) está no link de fonts', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /Pixelify\+Sans/);
+});
+
 // ── README.md ────────────────────────────────────────────────────────────────
 
 test('README mentions Structure Block', async () => {
