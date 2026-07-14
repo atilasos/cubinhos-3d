@@ -52,3 +52,22 @@ test('legacy helpers still work', () => {
 test('air block is present and marked empty', () => {
   assert.equal(BLOCK_BY_ID['minecraft:air'].empty, true);
 });
+
+test('faces (top/bottom/side) apontam para células válidas do atlas', () => {
+  for (const b of paletteBlocks()) {
+    if (!b.faces) continue;
+    const meta = ATLASES[b.atlas];
+    for (const key of ['top', 'bottom', 'side']) {
+      const cell = b.faces[key];
+      assert.ok(cell, `face ${key} em falta para ${b.id}`);
+      assert.ok(cell.col >= 0 && cell.col < meta.cols, `faces.${key}.col fora do atlas para ${b.id}`);
+      assert.ok(cell.row >= 0 && cell.row < meta.rows, `faces.${key}.row fora do atlas para ${b.id}`);
+    }
+  }
+});
+
+test('relva e troncos têm faces por lado', () => {
+  for (const id of ['minecraft:grass_block', 'minecraft:oak_log', 'minecraft:birch_log', 'minecraft:dark_oak_log']) {
+    assert.ok(BLOCK_BY_ID[id].faces, `${id} devia ter faces`);
+  }
+});

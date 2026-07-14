@@ -19,7 +19,7 @@ test('getAtlasTransform bottom-right of 4x4 atlas', () => {
 
 test('ATLASES metadata has natural, color, special', () => {
   assert.equal(ATLASES.natural.cols, 4);
-  assert.equal(ATLASES.natural.rows, 4);
+  assert.equal(ATLASES.natural.rows, 6);   // 4×6: faces de relva e topos de tronco
   assert.equal(ATLASES.color.cols, 8);
   assert.equal(ATLASES.color.rows, 4);
   assert.equal(ATLASES.special.cols, 4);

@@ -33,10 +33,21 @@ export function createBlockTexture(block, atlasTexture, atlasMeta) {
   return t;
 }
 
-// Cria um MeshLambertMaterial pronto a usar para um bloco.
+// Cria o material de um bloco. Com `faces` (top/bottom/side) devolve um array
+// de 6 materiais na ordem do BoxGeometry (+x, −x, +y, −y, +z, −z) — é assim
+// que a relva ganha topo verde, banda lateral e fundo de terra.
 export function createBlockMaterial(block, atlases) {
   const atlasTex = atlases[block.atlas];
   const atlasMeta = ATLASES[block.atlas];
+  if (block.faces) {
+    const matFor = (cell) => new THREE.MeshLambertMaterial({
+      map: createBlockTexture(cell, atlasTex, atlasMeta),
+    });
+    const side = matFor(block.faces.side);
+    const top = matFor(block.faces.top);
+    const bottom = matFor(block.faces.bottom);
+    return [side, side, top, bottom, side, side];
+  }
   const map = createBlockTexture(block, atlasTex, atlasMeta);
   return new THREE.MeshLambertMaterial({ map });
 }

@@ -85,13 +85,13 @@ export function createViewsPanel({ host, model, atlasImages, getProjectMeta }) {
       const caption = document.createElement('figcaption');
       caption.textContent = `${VIEWS[viewId].label} · ${proj.width}×${proj.height}`;
       const canvas = document.createElement('canvas');
-      drawProjection(canvas, proj);
+      drawProjection(canvas, proj, viewId === 'top' ? 'top' : 'side');
       fig.append(caption, canvas);
       grid.appendChild(fig);
     }
   }
 
-  function drawProjection(canvas, proj) {
+  function drawProjection(canvas, proj, faceKey = 'side') {
     const cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor(MAX_CANVAS / Math.max(proj.width, proj.height))));
     const w = GUTTER + proj.width * cell;
     const h = GUTTER + proj.height * cell;
@@ -113,7 +113,7 @@ export function createViewsPanel({ host, model, atlasImages, getProjectMeta }) {
         const dx = GUTTER + c * cell;
         const dy = GUTTER + r * cell;
         if (cellData) {
-          drawBlockCell(ctx, cellData.id, dx, dy, cell);
+          drawBlockCell(ctx, cellData.id, dx, dy, cell, faceKey);
           // Sombra por profundidade: quanto mais recuado, mais escuro.
           const shade = Math.min(0.45, cellData.depth * 0.07);
           if (shade > 0) {
@@ -152,14 +152,16 @@ export function createViewsPanel({ host, model, atlasImages, getProjectMeta }) {
     }
   }
 
-  function drawBlockCell(ctx, blockId, dx, dy, size) {
+  // faceKey escolhe a célula certa em blocos com faces (vista de cima usa o topo).
+  function drawBlockCell(ctx, blockId, dx, dy, size, faceKey = 'side') {
     const block = BLOCK_BY_ID[blockId];
     const img = block?.atlas ? atlasImages[block.atlas] : null;
     if (block && img) {
       const meta = ATLASES[block.atlas];
+      const cellRef = block.faces?.[faceKey] ?? block;
       const cw = img.naturalWidth / meta.cols;
       const ch = img.naturalHeight / meta.rows;
-      ctx.drawImage(img, block.col * cw, block.row * ch, cw, ch, dx, dy, size, size);
+      ctx.drawImage(img, cellRef.col * cw, cellRef.row * ch, cw, ch, dx, dy, size, size);
     } else {
       ctx.fillStyle = block?.color ?? '#94a3b8';
       ctx.fillRect(dx, dy, size, size);
