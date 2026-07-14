@@ -1,13 +1,22 @@
+/* Cubinhos 3D — linguagem visual Minecraft Education
+   Painéis de pedra escura, slots de inventário com bevel, verde Education,
+   dourado XP para seleção/foco. Display: Pixelify Sans; corpo: Fredoka. */
+
 :root {
-  --bg: #f4f6fb;
-  --panel: #ffffff;
-  --ink: #1d1d1d;
-  --muted: #5a6470;
-  --accent: #ffd66e;
-  --primary: #ff8a3d;
-  --line: #e6e9ef;
-  --shadow: 0 6px 18px rgba(0,0,0,.08);
-  --rounded: 12px;
+  --mc-panel: #313233;        /* pedra escura dos menus */
+  --mc-panel-2: #48494a;
+  --mc-edge: #1e1e1f;
+  --mc-paper: #c6c6c6;        /* cinza claro dos ecrãs de inventário */
+  --mc-paper-dark: #a0a0a0;
+  --mc-green: #3c8527;        /* verde Minecraft Education */
+  --mc-green-dark: #2a641c;
+  --mc-gold: #ffd83d;         /* dourado XP — seleção e foco */
+  --mc-slot: #8b8b8b;
+  --mc-ink: #1d1d1d;
+  --mc-ink-soft: #55565a;
+  --mc-text-light: #f5f5f4;
+  --bevel-out: inset 2px 2px 0 rgba(255,255,255,.45), inset -2px -3px 0 rgba(0,0,0,.35);
+  --bevel-in:  inset 2px 2px 0 rgba(0,0,0,.45), inset -2px -2px 0 rgba(255,255,255,.35);
   --rail: 64px;
 }
 
@@ -15,79 +24,126 @@
 html, body { height: 100%; }
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--ink);
-  background: var(--bg);
+  font-family: "Fredoka", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--mc-text-light);
+  background: var(--mc-panel);
   display: flex;
   flex-direction: column;
 }
 
-h1, h2, h3, .brand-name { font-family: "Fredoka", system-ui, sans-serif; font-weight: 600; }
+h1, h2, h3, .brand-name { font-family: "Pixelify Sans", "Fredoka", system-ui, sans-serif; font-weight: 600; }
 
+:focus-visible { outline: 3px solid var(--mc-gold); outline-offset: 2px; }
+
+/* ── Topbar de pedra com faixa de relva ────────────────────────────────── */
 .topbar {
-  height: 44px;
+  height: 52px;
   display: flex;
   align-items: center;
   padding: 0 12px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  background: linear-gradient(#3a3b3c, var(--mc-panel));
+  border-bottom: 4px solid var(--mc-green);
+  box-shadow: 0 4px 0 #79553a;    /* terra por baixo da relva */
   gap: 12px;
+  position: relative;
+  z-index: 7;
 }
-.brand { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-.brand-mark { font-size: 22px; }
-.topbar-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+.brand-mark { font-size: 24px; filter: drop-shadow(2px 2px 0 rgba(0,0,0,.5)); }
+.brand-name {
+  letter-spacing: .5px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.55);
+}
+.topbar-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* Botão de menu Minecraft: pedra, contorno preto, bevel */
 .topbar-actions button, .file-button {
-  font: inherit; font-size: 13px;
-  padding: 6px 12px; border-radius: 8px;
-  border: 1px solid var(--line); background: #fafafa; color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 500;
+  padding: 7px 12px;
+  border: 2px solid #151516;
+  border-radius: 3px;
+  background: #6f7073;
+  color: var(--mc-text-light);
+  text-shadow: 1px 1px 0 rgba(0,0,0,.6);
+  box-shadow: var(--bevel-out);
   cursor: pointer;
+  image-rendering: pixelated;
 }
-.topbar-actions .primary { background: var(--primary); color: #fff; border-color: transparent; font-weight: 600; }
+.topbar-actions button:hover, .file-button:hover { background: #7d7e82; }
+.topbar-actions button:active, .file-button:active {
+  box-shadow: var(--bevel-in);
+  transform: translateY(1px);
+}
+.topbar-actions .primary {
+  background: var(--mc-green);
+  border-color: #143c0a;
+  font-weight: 600;
+}
+.topbar-actions .primary:hover { background: #46982f; }
 .file-button input { display: none; }
 
 .workspace { flex: 1; display: flex; min-height: 0; }
+
+/* ── Rail de ferramentas: slots de inventário ──────────────────────────── */
 .left-rail {
   width: var(--rail);
-  background: var(--panel);
-  border-right: 1px solid var(--line);
+  background: var(--mc-panel);
+  border-right: 2px solid var(--mc-edge);
   display: flex; flex-direction: column; align-items: center;
   padding: 10px 0; gap: 8px;
 }
 .left-rail .tool {
   width: 48px; height: 48px;
-  border-radius: 12px; border: none;
-  background: #f3f3f3; font-size: 22px; cursor: pointer;
+  border: 2px solid #262627;
+  border-radius: 3px;
+  background: var(--mc-slot);
+  box-shadow: var(--bevel-in);
+  font-size: 22px; cursor: pointer;
   display: grid; place-items: center;
-  transition: transform .15s, background .15s;
+  transition: transform .12s;
 }
-.left-rail .tool:hover { background: #ececec; }
-.left-rail .tool.active { background: var(--accent); transform: scale(1.04); box-shadow: var(--shadow); }
-.rail-divider { width: 32px; height: 1px; background: var(--line); margin: 6px 0; }
+.left-rail .tool:hover { background: #9a9a9a; }
+.left-rail .tool.active {
+  background: #b0b0b0;
+  outline: 3px solid #fff;
+  outline-offset: -1px;
+  transform: scale(1.05);
+}
+.rail-divider { width: 36px; height: 2px; background: var(--mc-edge); margin: 6px 0; }
 
 .canvas-host { flex: 1; position: relative; overflow: hidden; }
 #canvas3d { width: 100%; height: 100%; display: block; touch-action: none; }
 
+/* ── ViewCube ──────────────────────────────────────────────────────────── */
 #viewcubeHost { position: absolute; top: 10px; right: 10px; z-index: 5; }
 .viewcube { display: flex; flex-direction: column; align-items: center; gap: 4px; user-select: none; }
 .viewcube button {
-  font: inherit; font-size: 11px; font-weight: 600;
+  font-family: "Pixelify Sans", monospace; font-size: 12px; font-weight: 600;
   width: 60px; padding: 6px 0;
-  background: rgba(255,255,255,.92);
-  border: 1px solid rgba(0,0,0,.06);
-  border-radius: 8px; cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0,0,0,.08);
+  background: rgba(49,50,51,.92);
+  color: var(--mc-text-light);
+  border: 2px solid #151516;
+  border-radius: 3px;
+  box-shadow: var(--bevel-out);
+  cursor: pointer;
 }
+.viewcube button:hover { background: rgba(72,73,74,.95); }
+.viewcube button:active { box-shadow: var(--bevel-in); }
 .viewcube .viewcube-row { display: flex; gap: 4px; }
 .viewcube .viewcube-row button { width: 56px; }
 .viewcube-arrows { display: flex; gap: 4px; margin-top: 4px; }
 .viewcube-arrows button { width: 30px; font-size: 14px; }
-.viewcube .home { width: 42px; height: 42px; border-radius: 50%; font-size: 20px; padding: 0; }
+.viewcube .home { width: 42px; height: 42px; border-radius: 3px; font-size: 20px; padding: 0; }
 
+/* ── Paleta: hotbar de inventário ──────────────────────────────────────── */
 .palette-drawer {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: 12px; z-index: 4;
-  background: var(--panel); border-radius: var(--rounded);
-  padding: 8px 10px; box-shadow: var(--shadow);
+  background: rgba(49,50,51,.95);
+  border: 2px solid #151516;
+  border-radius: 4px;
+  padding: 6px 8px;
+  box-shadow: var(--bevel-out), 0 6px 14px rgba(0,0,0,.35);
   display: flex; align-items: center; gap: 6px;
   max-width: calc(100% - 24px);
 }
@@ -95,33 +151,67 @@ h1, h2, h3, .brand-name { font-family: "Fredoka", system-ui, sans-serif; font-we
 .palette-drawer[data-state="closed"] .palette-more { display: none; }
 .palette-drawer[data-state="closed"] .palette-toggle { transform: rotate(180deg); }
 .palette-toggle {
-  width: 28px; height: 28px; border: none; background: transparent; cursor: pointer; font-size: 14px;
+  width: 28px; height: 28px; border: none; background: transparent;
+  color: var(--mc-text-light); cursor: pointer; font-size: 14px;
 }
-.palette-strip { display: flex; gap: 6px; overflow-x: auto; max-width: 70vw; }
-.palette-strip .swatch {
-  width: 44px; height: 44px; border-radius: 8px; border: none; cursor: pointer;
+.palette-strip { display: flex; gap: 5px; overflow-x: auto; max-width: 70vw; padding: 2px; }
+.swatch {
+  width: 44px; height: 44px;
+  border: 2px solid #262627;
+  border-radius: 2px;
+  cursor: pointer;
+  background-color: var(--mc-slot);
   background-size: cover; image-rendering: pixelated;
+  box-shadow: var(--bevel-in);
   position: relative;
+  flex: 0 0 auto;
 }
-.palette-strip .swatch.active { outline: 3px solid var(--accent); outline-offset: 2px; }
-.palette-more { font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 8px; border: 1px dashed #ccc; background: #fafafa; cursor: pointer; }
+.swatch:hover { filter: brightness(1.12); }
+.swatch.active {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+  filter: brightness(1.08);
+}
+.palette-more {
+  font: inherit; font-size: 12px; padding: 6px 10px;
+  border: 2px solid #151516; border-radius: 3px;
+  background: #6f7073; color: var(--mc-text-light);
+  box-shadow: var(--bevel-out); cursor: pointer;
+}
+.palette-more:active { box-shadow: var(--bevel-in); }
 
+/* Gaveta completa: ecrã de inventário claro */
 .palette-full {
-  position: absolute; left: 12px; right: 12px; bottom: 80px; z-index: 6;
-  background: var(--panel); border-radius: var(--rounded); box-shadow: var(--shadow);
+  position: absolute; left: 12px; right: 12px; bottom: 84px; z-index: 6;
+  background: var(--mc-paper);
+  color: var(--mc-ink);
+  border: 3px solid #151516;
+  border-radius: 4px;
+  box-shadow: var(--bevel-out), 0 10px 24px rgba(0,0,0,.4);
   max-height: 60vh; overflow: auto; padding: 14px;
 }
 .palette-full.hidden { display: none; }
-.palette-full h3 { margin: 12px 0 6px; font-size: 14px; color: var(--muted); }
+.palette-full h3 {
+  margin: 12px 0 6px; font-size: 15px; color: #3d3e42;
+  text-shadow: 1px 1px 0 rgba(255,255,255,.5);
+}
 .palette-full .grid { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 6px; }
-.palette-full .swatch { width: 44px; height: 44px; border-radius: 8px; border: none; cursor: pointer; image-rendering: pixelated; background-size: cover; }
-.palette-full .swatch.active { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+/* ── Toast de estado ───────────────────────────────────────────────────── */
 .status {
   position: absolute; bottom: 6px; right: 12px;
-  margin: 0; font-size: 12px; color: var(--muted);
-  background: rgba(255,255,255,.85); padding: 4px 10px; border-radius: 6px;
+  margin: 0; font-size: 13px; color: var(--mc-text-light);
+  background: rgba(30,30,31,.92);
+  border: 2px solid var(--mc-gold);
+  border-radius: 3px;
+  padding: 5px 12px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.6);
 }
+.status:empty { display: none; }
 
 @keyframes pop { 0% { transform: scale(.92);} 100% { transform: scale(1);} }
 .left-rail .tool.active { animation: pop .15s; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
