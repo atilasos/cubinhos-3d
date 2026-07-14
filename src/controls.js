@@ -12,6 +12,7 @@ const TARGET_PADDING = 12;          // permite mover o foco até 12 unidades for
 const PAN_KEY_STEP = 2;             // passo das teclas PageUp/Down
 
 export function createControls(camera, canvas) {
+  let enabled = true;   // desligado durante o modo jogo (primeira pessoa)
   const target = new THREE.Vector3(WORLD / 2, WORLD / 2 - 4, WORLD / 2);
   // Estado em coordenadas esféricas em torno de target
   const state = {
@@ -27,7 +28,7 @@ export function createControls(camera, canvas) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 2) return;             // só botão direito
+    if (!enabled || e.button !== 2) return; // só botão direito
     dragging = true;
     lastX = e.clientX; lastY = e.clientY;
     canvas.setPointerCapture(e.pointerId);
@@ -63,6 +64,7 @@ export function createControls(camera, canvas) {
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (!enabled) return;
     // Normalize deltaY to pixels regardless of deltaMode (line=16px, page=400px).
     const px = e.deltaMode === 2 ? e.deltaY * 400
              : e.deltaMode === 1 ? e.deltaY * 16
@@ -85,6 +87,7 @@ export function createControls(camera, canvas) {
   }
 
   function home() {
+    if (!enabled) return;
     target.set(WORLD / 2, WORLD / 2 - 4, WORLD / 2);
     state.yaw = -Math.PI / 4;
     state.pitch = Math.PI / 5;
@@ -93,15 +96,18 @@ export function createControls(camera, canvas) {
   }
 
   function rotateBy(deltaYawRadians) {
+    if (!enabled) return;
     state.yaw += deltaYawRadians;
     apply();
   }
 
   function setView(yaw, pitch) {
+    if (!enabled) return;
     state.yaw = yaw; state.pitch = pitch; apply();
   }
 
   function panTargetBy(dx, dy, dz) {
+    if (!enabled) return;
     target.x += dx; target.y += dy; target.z += dz;
     clampTarget();
     apply();
@@ -113,7 +119,13 @@ export function createControls(camera, canvas) {
     target.z = clamp(target.z, -TARGET_PADDING, WORLD + TARGET_PADDING);
   }
 
-  return { home, rotateBy, setView, panTargetBy, state, apply };
+  function setEnabled(flag) {
+    enabled = flag;
+    if (!flag) dragging = false;
+    else apply();   // repõe a câmara orbital ao voltar do modo jogo
+  }
+
+  return { home, rotateBy, setView, panTargetBy, state, apply, setEnabled };
 }
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }

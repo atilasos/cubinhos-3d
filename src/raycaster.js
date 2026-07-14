@@ -4,10 +4,16 @@ const AIR = 'minecraft:air';
 const MAX_STEPS = 200;
 
 // Faz DDA na grelha do model. Devolve:
-//   { kind: 'voxel', voxel:[x,y,z], normal:[nx,ny,nz], ghostVoxel:[x',y',z'], distance }
+//   { kind: 'voxel', voxel:[x,y,z], normal:[nx,ny,nz], ghostVoxel:[x',y',z']|null, distance }
 //   { kind: 'floor', ghostVoxel:[x,0,z], distance }
+//   { kind: 'layer', ghostVoxel:[x,plane,z], distance }   (com opts.plane)
 //   null
-export function castRay(model, ray) {
+// opts.maxY: voxels acima desta altura contam como ar (modo "só até esta camada");
+//            um ghostVoxel que ficasse acima de maxY vem a null.
+// opts.plane: altura do plano de trabalho — se o raio lhe chegar antes de um
+//             voxel sólido, devolve um alvo 'layer' nessa camada.
+export function castRay(model, ray, opts = {}) {
+  const { maxY = Infinity, plane = null } = opts;
   const { origin, dir } = ray;
   const sx = model.size.x, sy = model.size.y, sz = model.size.z;
 
@@ -23,6 +29,17 @@ export function castRay(model, ray) {
   let lastNormal = entry.normal;
   let t = 0;
 
+  const planeHit = plane == null
+    ? null
+    : planeIntersection(ox, oy, oz, dx, dy, dz, plane, tEntry, sx, sz);
+
+  function nearest(solidHit) {
+    // Em empate ganha o sólido: visto de baixo, a face do voxel e o plano da
+    // camada coincidem, e apagar/pintar têm de conseguir atingir o voxel.
+    if (planeHit && (!solidHit || planeHit.distance < solidHit.distance)) return planeHit;
+    return solidHit;
+  }
+
   let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
   const stepX = dx > 0 ? 1 : -1;
   const stepY = dy > 0 ? 1 : -1;
@@ -36,17 +53,18 @@ export function castRay(model, ray) {
 
   for (let step = 0; step < MAX_STEPS; step += 1) {
     if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) {
-      return null;
+      return nearest(null);
     }
     const id = getVoxel(model, x, y, z);
-    if (id !== AIR) {
-      return {
+    if (id !== AIR && y <= maxY) {
+      const ghost = [x + lastNormal[0], y + lastNormal[1], z + lastNormal[2]];
+      return nearest({
         kind: 'voxel',
         voxel: [x, y, z],
         normal: lastNormal,
-        ghostVoxel: [x + lastNormal[0], y + lastNormal[1], z + lastNormal[2]],
+        ghostVoxel: ghost[1] > maxY ? null : ghost,
         distance: tEntry + t,
-      };
+      });
     }
     if (dy < 0 && y === 0 && stepY === -1) {
       const tToFloor = ((0 - oy) / dy);
@@ -55,7 +73,7 @@ export function castRay(model, ray) {
         const fz = oz + dz * tToFloor;
         const gx = Math.max(0, Math.min(sx - 1, Math.floor(fx)));
         const gz = Math.max(0, Math.min(sz - 1, Math.floor(fz)));
-        return { kind: 'floor', ghostVoxel: [gx, 0, gz], distance: tEntry + tToFloor };
+        return nearest({ kind: 'floor', ghostVoxel: [gx, 0, gz], distance: tEntry + tToFloor });
       }
     }
     if (tMaxX < tMaxY && tMaxX < tMaxZ) {
@@ -66,7 +84,20 @@ export function castRay(model, ray) {
       t = tMaxZ; z += stepZ; tMaxZ += tDeltaZ; lastNormal = [0, 0, -stepZ];
     }
   }
-  return null;
+  return nearest(null);
+}
+
+// Interseção do raio com o plano horizontal y=plane, restrita à área do mundo.
+function planeIntersection(ox, oy, oz, dx, dy, dz, plane, tEntry, sx, sz) {
+  if (Math.abs(dy) < 1e-9) return null;
+  const t = (plane - oy) / dy;
+  if (t <= 0) return null;
+  const px = ox + dx * t;
+  const pz = oz + dz * t;
+  if (px < 0 || px > sx || pz < 0 || pz > sz) return null;
+  const gx = Math.max(0, Math.min(sx - 1, Math.floor(px)));
+  const gz = Math.max(0, Math.min(sz - 1, Math.floor(pz)));
+  return { kind: 'layer', ghostVoxel: [gx, plane, gz], distance: tEntry + t };
 }
 
 function enterBox(ox, oy, oz, dx, dy, dz, sx, sy, sz) {

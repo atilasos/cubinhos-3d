@@ -142,6 +142,21 @@ test('app.js liga os painéis de plano, vistas e exportação', async () => {
   assert.match(src, /createExportPanel/);
 });
 
+test('modo jogo e camadas: botão, mira, dica e host estão presentes', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="modeBtn"/);
+  assert.match(html, /id="crosshair"/);
+  assert.match(html, /id="fpHint"/);
+  assert.match(html, /id="layerHost"/);
+});
+
+test('app.js liga o modo jogo e o controlo de camadas', async () => {
+  const src = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(src, /createFpControls/);
+  assert.match(src, /createLayerControl/);
+  assert.match(src, /createLayerPlane/);
+});
+
 test('Pixelify Sans (display Minecraft) está no link de fonts', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /Pixelify\+Sans/);

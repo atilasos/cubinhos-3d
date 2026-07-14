@@ -13,6 +13,9 @@ import { loadBlockAtlases } from './textures.js';
 import { createViewsPanel } from './plan-panel.js';
 import { createExportPanel } from './export-panel.js';
 import { createMemPlan } from './mem-plan.js';
+import { createLayerPlane } from './layer-plane.js';
+import { createLayerControl } from './layer-control.js';
+import { createFpControls } from './fp-controls.js';
 
 const STORAGE_KEY = 'cubinhos3d:project';
 
@@ -21,8 +24,14 @@ const model = createModel();
 const history = createHistory(model);
 
 let activeBlockId = 'minecraft:grass_block';
+let layerCtl = null;      // controlo de camadas (criado em init)
 const swatchCache = new Map();
 const atlasImages = {};   // {natural: HTMLImageElement, color: ..., special: ...}
+
+// Reconstrói as instâncias respeitando o corte de camada ativo.
+function refreshMeshes(meshes) {
+  meshes.rebuild(model, layerCtl ? layerCtl.maxY() : Infinity);
+}
 
 init().catch((err) => {
   console.error(err);
@@ -40,14 +49,36 @@ async function init() {
   const controls = createControls(sceneCtx.camera, canvas);
   attachViewCube(controls, document.getElementById('viewcubeHost'));
 
+  const layerPlane = createLayerPlane(sceneCtx.scene, model.size);
+  layerCtl = createLayerControl({
+    host: document.getElementById('layerHost'),
+    getSizeY: () => model.size.y,
+    onChange: (st) => {
+      layerPlane.update(st);
+      refreshMeshes(meshes);
+    },
+  });
+
   const tools = createTools(model, (changes) => {
     for (const c of changes) meshes.setVoxel(c.prevId, c.nextId, c.x, c.y, c.z);
   });
   tools.setBlock(activeBlockId);
 
+  const fp = createFpControls(sceneCtx.camera, canvas, {
+    getSize: () => model.size,
+    onEnter: () => setFpUi(true, controls),
+    onExit: () => setFpUi(false, controls),
+    onError: () => status('O browser não deixou entrar no mundo. Clica na página e tenta outra vez.'),
+  });
+  sceneCtx.addTick((dt) => fp.tick(dt));
+  document.getElementById('modeBtn').addEventListener('click', () => {
+    if (fp.isEnabled()) fp.exit();
+    else fp.enter();
+  });
+
   renderPalette(tools);
-  meshes.rebuild(model);
-  wireCanvasInput(sceneCtx, meshes, ghost, tools);
+  refreshMeshes(meshes);
+  wireCanvasInput(sceneCtx, meshes, ghost, tools, fp);
   wireToolButtons(tools, meshes);
   const memPlan = wireViewsPanel();
   wireFileButtons(meshes, memPlan);
@@ -69,29 +100,58 @@ async function loadAtlasImages() {
 }
 
 // ----- Canvas input → raycaster → tools/ghost --------------------------------
-function wireCanvasInput(sceneCtx, meshes, ghost, tools) {
+function wireCanvasInput(sceneCtx, meshes, ghost, tools, fp) {
   const ndc = new THREE.Vector2();
   const ray = new THREE.Raycaster();
   let painting = false;
 
   function pointerToTarget(e) {
+    // No modo jogo o alvo vem sempre do centro do ecrã (mira).
+    if (fp.isEnabled()) return castRay(model, fp.getRay(), layerCtl.rayOpts());
     const rect = canvas.getBoundingClientRect();
     ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     ray.setFromCamera(ndc, sceneCtx.camera);
-    return castRay(model, { origin: ray.ray.origin.toArray(), dir: ray.ray.direction.toArray() });
+    return castRay(
+      model,
+      { origin: ray.ray.origin.toArray(), dir: ray.ray.direction.toArray() },
+      layerCtl.rayOpts(),
+    );
   }
 
-  canvas.addEventListener('pointermove', (e) => {
-    const target = pointerToTarget(e);
+  function showTargetGhost(target) {
     if (!target) { ghost.hide(); return; }
     if (tools.getTool() === 'erase' && target.kind === 'voxel') ghost.showErase(target.voxel);
     else if (target.ghostVoxel) ghost.showBuild(activeBlockId, target.ghostVoxel);
     else ghost.hide();
+  }
+
+  // No modo jogo a mira mexe-se com o olhar: atualiza o fantasma a cada frame.
+  sceneCtx.addTick(() => {
+    if (fp.isEnabled()) showTargetGhost(castRay(model, fp.getRay(), layerCtl.rayOpts()));
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const target = pointerToTarget(e);
+    showTargetGhost(target);
     if (painting && target) tools.applyAt(target);
   });
 
   canvas.addEventListener('pointerdown', (e) => {
+    // Modo jogo, botão direito: colocar o bloco ativo (hábito Minecraft),
+    // seja qual for a ferramenta escolhida.
+    if (fp.isEnabled() && e.button === 2) {
+      const target = pointerToTarget(e);
+      if (!target) return;
+      const prevTool = tools.getTool();
+      tools.setTool('build');
+      tools.startStroke();
+      tools.applyAt(target);
+      const changes = tools.endStroke();
+      tools.setTool(prevTool);
+      if (changes.length) { history.commit(model); saveLocal(); }
+      return;
+    }
     if (e.button !== 0) return;
     painting = true;
     tools.startStroke();
@@ -136,6 +196,18 @@ function wireToolButtons(tools, meshes) {
   document.getElementById('redoBtn').addEventListener('click', () => redo(meshes));
 }
 
+// ----- Modo jogo: alternância de UI -------------------------------------------
+function setFpUi(on, controls) {
+  controls.setEnabled(!on);
+  document.body.classList.toggle('fp-mode', on);
+  document.getElementById('crosshair').classList.toggle('hidden', !on);
+  document.getElementById('fpHint').classList.toggle('hidden', !on);
+  const btn = document.getElementById('modeBtn');
+  btn.textContent = on ? '🚪 Sair do mundo' : '🎮 Entrar no mundo';
+  btn.setAttribute('aria-pressed', String(on));
+  if (on) status('Estás dentro do mundo! Esquerdo usa a ferramenta, direito põe blocos.');
+}
+
 function activateTool(name, tools) {
   tools.setTool(name);
   document.querySelectorAll('.left-rail .tool[data-tool]').forEach((b) => {
@@ -143,8 +215,8 @@ function activateTool(name, tools) {
   });
 }
 
-function undo(meshes) { if (history.undo(model)) { meshes.rebuild(model); saveLocal(); } }
-function redo(meshes) { if (history.redo(model)) { meshes.rebuild(model); saveLocal(); } }
+function undo(meshes) { if (history.undo(model)) { refreshMeshes(meshes); saveLocal(); } }
+function redo(meshes) { if (history.redo(model)) { refreshMeshes(meshes); saveLocal(); } }
 
 // ----- Palette ---------------------------------------------------------------
 function renderPalette(tools) {
@@ -255,7 +327,7 @@ function loadLocal(meshes) {
     const next = deserializeModel(raw);
     model.cells = next.cells; model.size = next.size;
     history.reset(model);
-    meshes.rebuild(model);
+    refreshMeshes(meshes);
     return true;
   } catch { return false; }
 }
@@ -266,7 +338,7 @@ function wireFileButtons(meshes, memPlan) {
     if (hasContent && !confirm('Começar uma nova construção apaga a actual e o plano. Continuar?')) return;
     clearModel(model);
     history.commit(model);
-    meshes.rebuild(model);
+    refreshMeshes(meshes);
     memPlan.reset();
     saveLocal();
     status('Nova construção começada. Faz primeiro o teu plano!');
@@ -302,7 +374,7 @@ function wireFileButtons(meshes, memPlan) {
       }
       model.cells = imported.cells; model.size = imported.size;
       history.reset(model);
-      meshes.rebuild(model);
+      refreshMeshes(meshes);
       saveLocal();
       const msg = dropped > 0
         ? `Importado, mas ${dropped} blocos não suportados foram removidos.`

@@ -24,11 +24,24 @@ export function createScene(canvas) {
   resize(renderer, camera, canvas);
   window.addEventListener('resize', () => resize(renderer, camera, canvas));
 
+  const ticks = new Set();
+  let lastTime = performance.now();
+
   function render() { renderer.render(scene, camera); }
-  function loop() { render(); requestAnimationFrame(loop); }
+  function loop(now = performance.now()) {
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+    for (const fn of ticks) fn(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
   loop();
 
-  return { scene, camera, renderer, render };
+  return {
+    scene, camera, renderer, render,
+    addTick: (fn) => ticks.add(fn),
+    removeTick: (fn) => ticks.delete(fn),
+  };
 }
 
 function setHomeView(camera) {

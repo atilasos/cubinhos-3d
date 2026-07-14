@@ -61,3 +61,74 @@ test('castRay sets normal correctly when origin is outside and first cell is sol
   assert.deepEqual(hit.normal, [-1, 0, 0]);
   assert.deepEqual(hit.ghostVoxel, [-1, 15, 15]);
 });
+
+// ── opts.maxY e opts.plane (modo camadas) ────────────────────────────────────
+
+test('maxY: voxels acima da camada contam como ar', () => {
+  const model = createModel();
+  setVoxel(model, 16, 5, 16, 'minecraft:stone');
+  setVoxel(model, 16, 1, 16, 'minecraft:dirt');
+  const hit = castRay(model, { origin: [16.5, 20, 16.5], dir: [0, -1, 0] }, { maxY: 2 });
+  assert.equal(hit.kind, 'voxel');
+  assert.deepEqual(hit.voxel, [16, 1, 16]);
+});
+
+test('maxY: ghostVoxel acima do corte vem a null', () => {
+  const model = createModel();
+  setVoxel(model, 16, 2, 16, 'minecraft:stone');
+  const hit = castRay(model, { origin: [16.5, 20, 16.5], dir: [0, -1, 0] }, { maxY: 2 });
+  assert.equal(hit.kind, 'voxel');
+  assert.equal(hit.ghostVoxel, null);
+});
+
+test('plane: raio sobre modelo vazio devolve alvo layer na camada', () => {
+  const model = createModel();
+  const hit = castRay(model, { origin: [16.5, 20, 16.5], dir: [0, -1, 0] }, { plane: 3 });
+  assert.equal(hit.kind, 'layer');
+  assert.deepEqual(hit.ghostVoxel, [16, 3, 16]);
+});
+
+test('plane: voxel mais próximo do que o plano ganha', () => {
+  const model = createModel();
+  setVoxel(model, 16, 8, 16, 'minecraft:stone');
+  const hit = castRay(model, { origin: [16.5, 20, 16.5], dir: [0, -1, 0] }, { plane: 3 });
+  assert.equal(hit.kind, 'voxel');
+  assert.deepEqual(hit.voxel, [16, 8, 16]);
+});
+
+test('plane: plano mais próximo do que o voxel ganha', () => {
+  const model = createModel();
+  setVoxel(model, 16, 1, 16, 'minecraft:stone');
+  const hit = castRay(model, { origin: [16.5, 20, 16.5], dir: [0, -1, 0] }, { plane: 5 });
+  assert.equal(hit.kind, 'layer');
+  assert.deepEqual(hit.ghostVoxel, [16, 5, 16]);
+});
+
+test('plane: visto de baixo também acerta na camada', () => {
+  const model = createModel();
+  const hit = castRay(model, { origin: [16.5, 1, 16.5], dir: [0, 1, 0] }, { plane: 6 });
+  assert.equal(hit.kind, 'layer');
+  assert.deepEqual(hit.ghostVoxel, [16, 6, 16]);
+});
+
+test('plane: raio que sai do mundo sem cruzar o plano devolve null', () => {
+  const model = createModel();
+  const hit = castRay(model, { origin: [16.5, 20, 16.5], dir: [1, 0, 0] }, { plane: 3 });
+  assert.equal(hit, null);
+});
+
+test('maxY e plane juntos: corte esconde o bloco e o plano recebe o alvo', () => {
+  const model = createModel();
+  setVoxel(model, 16, 8, 16, 'minecraft:stone');
+  const hit = castRay(model, { origin: [16.5, 20, 16.5], dir: [0, -1, 0] }, { maxY: 3, plane: 3 });
+  assert.equal(hit.kind, 'layer');
+  assert.deepEqual(hit.ghostVoxel, [16, 3, 16]);
+});
+
+test('plane: em empate exato o voxel ganha (visto de baixo)', () => {
+  const model = createModel();
+  setVoxel(model, 5, 2, 5, 'minecraft:stone');
+  const hit = castRay(model, { origin: [5.5, 0.2, 5.5], dir: [0, 1, 0] }, { plane: 2 });
+  assert.equal(hit.kind, 'voxel');
+  assert.deepEqual(hit.voxel, [5, 2, 5]);
+});
