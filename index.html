@@ -6,7 +6,7 @@
   <title>Cubinhos 3D — Construtor Voxel para Minecraft Education</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <script type="importmap">
     {
       "imports": {
@@ -31,6 +31,8 @@
         <input id="openProject" type="file" accept=".mcstructure,application/octet-stream">
       </label>
       <button id="downloadProject" type="button">Descarregar .mcstructure</button>
+      <button id="planBtn" type="button">📋 O meu plano</button>
+      <button id="viewsBtn" type="button">🗺️ Vistas</button>
       <button id="exportStructure" class="primary" type="button">Usar no Minecraft</button>
     </div>
   </header>
@@ -57,6 +59,10 @@
       <div class="palette-full hidden" id="paletteFull" role="dialog" aria-label="Todos os blocos"></div>
     </main>
   </div>
+
+  <div id="planPanel" class="hidden" role="dialog" aria-label="O meu plano"></div>
+  <div id="viewsPanel" class="hidden" role="dialog" aria-label="Plano de construção"></div>
+  <div id="exportPanel" class="hidden" role="dialog" aria-label="Usar no Minecraft"></div>
 
   <p id="status" class="status" role="status" aria-live="polite"></p>
 

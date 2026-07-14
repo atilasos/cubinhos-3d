@@ -10,6 +10,9 @@ import { exportMcStructure, importMcStructure, downloadMcStructure } from './mcs
 import { paletteBlocks, BLOCK_BY_ID } from './blocks.js';
 import { ATLASES } from './atlas.js';
 import { loadBlockAtlases } from './textures.js';
+import { createViewsPanel } from './plan-panel.js';
+import { createExportPanel } from './export-panel.js';
+import { createMemPlan } from './mem-plan.js';
 
 const STORAGE_KEY = 'cubinhos3d:project';
 
@@ -46,7 +49,8 @@ async function init() {
   meshes.rebuild(model);
   wireCanvasInput(sceneCtx, meshes, ghost, tools);
   wireToolButtons(tools, meshes);
-  wireFileButtons(meshes);
+  const memPlan = wireViewsPanel();
+  wireFileButtons(meshes, memPlan);
   loadLocal(meshes);
   status('');
 }
@@ -207,6 +211,38 @@ function swatchDataUrl(block) {
   return url;
 }
 
+// ----- Plano de construção (vistas + materiais) -------------------------------
+function wireViewsPanel() {
+  const memPlan = createMemPlan({
+    host: document.getElementById('planPanel'),
+    onStatus: status,
+  });
+  const panel = createViewsPanel({
+    host: document.getElementById('viewsPanel'),
+    model,
+    atlasImages,
+    getProjectMeta: () => memPlan.getMeta(),
+  });
+  const exporter = createExportPanel({
+    host: document.getElementById('exportPanel'),
+    model,
+    onDownload: () => downloadMcStructure(model, 'cubinhos-3d.mcstructure'),
+    onStatus: status,
+  });
+
+  // Um diálogo de cada vez: abrir um fecha os outros.
+  const dialogs = [memPlan, panel, exporter];
+  function show(dialog) {
+    for (const d of dialogs) if (d !== dialog) d.close();
+    dialog.toggle();
+  }
+  document.getElementById('planBtn').addEventListener('click', () => show(memPlan));
+  document.getElementById('viewsBtn').addEventListener('click', () => show(panel));
+  document.getElementById('exportStructure').addEventListener('click', () => show(exporter));
+
+  return memPlan;
+}
+
 // ----- File / storage --------------------------------------------------------
 function saveLocal() {
   try { localStorage.setItem(STORAGE_KEY, serializeModel(model)); } catch {}
@@ -224,15 +260,16 @@ function loadLocal(meshes) {
   } catch { return false; }
 }
 
-function wireFileButtons(meshes) {
+function wireFileButtons(meshes, memPlan) {
   document.getElementById('newProject').addEventListener('click', () => {
     const hasContent = model.cells.some((id) => id && id !== 'minecraft:air');
-    if (hasContent && !confirm('Começar uma nova construção apaga a actual. Continuar?')) return;
+    if (hasContent && !confirm('Começar uma nova construção apaga a actual e o plano. Continuar?')) return;
     clearModel(model);
     history.commit(model);
     meshes.rebuild(model);
+    memPlan.reset();
     saveLocal();
-    status('Nova construção começada.');
+    status('Nova construção começada. Faz primeiro o teu plano!');
   });
 
   document.getElementById('saveLocal').addEventListener('click', () => {
@@ -247,11 +284,6 @@ function wireFileButtons(meshes) {
 
   document.getElementById('downloadProject').addEventListener('click', () => {
     downloadMcStructure(model, 'cubinhos-3d.mcstructure');
-  });
-
-  document.getElementById('exportStructure').addEventListener('click', () => {
-    downloadMcStructure(model, 'cubinhos-3d.mcstructure');
-    status('Ficheiro pronto. Abre o Structure Block no Minecraft Education.');
   });
 
   document.getElementById('openProject').addEventListener('change', async (e) => {

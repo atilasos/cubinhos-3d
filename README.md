@@ -11,6 +11,9 @@ Cubinhos 3D é uma aplicação estática para alunos do 1.º ciclo planearem con
 5. **Botão direito + arrastar** roda a câmara à volta da maquete. **Roda do rato** faz zoom.
 6. ViewCube no canto direito salta para vistas alinhadas. ⟲ ⟳ rodam 45°. 🏠 (ou `Espaço`) repõe.
 7. **Guardar / Abrir** mantém o projecto no browser. **Descarregar .mcstructure** exporta para Minecraft Education.
+8. **📋 O meu plano** é o instrumento de planeamento (inspirado no trabalho de projeto do MEM): nome da obra, intenção, a quem vai ser mostrada, etapas do trabalho e reflexão sobre o que mudou entre o plano e a obra.
+9. **🗺️ Vistas** gera o plano de construção: vistas de cima/frente/trás/esquerda/direita (alinhadas com os botões do ViewCube) com numeração de quadrados, sombra por profundidade, lista de blocos necessários e folha imprimível para construir no Minecraft e comunicar à turma.
+10. **Usar no Minecraft** abre três caminhos: ficheiro `.mcstructure`, código MakeCode para o Code Builder (`blocks.place`/`blocks.fill`, comando de chat `construir`) e código para o Agente (constrói camada a camada, comando `agente`). Blocos sem equivalente no MakeCode (lama, casca, mármore, tijolo escuro) são trocados por aproximações e assinalados no código.
 
 ## Importar no Minecraft Education / Bedrock
 
