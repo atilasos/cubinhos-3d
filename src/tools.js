@@ -31,6 +31,7 @@ export function createTools(model, onChange = () => {}) {
     const changes = [];
     switch (activeTool) {
       case 'build': {
+        if (!target.ghostVoxel) break;
         const [x, y, z] = target.ghostVoxel;
         commitChange(x, y, z, activeBlock, changes);
         break;
@@ -49,6 +50,7 @@ export function createTools(model, onChange = () => {}) {
       }
       case 'fill': {
         if (target.kind !== 'voxel') {
+          if (!target.ghostVoxel) break;
           const [gx, gy, gz] = target.ghostVoxel;
           floodFill(gx, gy, gz, AIR, activeBlock, changes);
         } else {
