@@ -24,7 +24,9 @@ const model = createModel();
 const history = createHistory(model);
 
 let activeBlockId = 'minecraft:grass_block';
-let layerCtl = null;      // controlo de camadas (criado em init)
+let layerCtl = null;          // controlo de camadas (criado em init)
+let fpInventoryOpen = false;  // inventário aberto com E dentro do modo jogo
+let closeFpInventory = null;  // definido em init
 const swatchCache = new Map();
 const atlasImages = {};   // {natural: HTMLImageElement, color: ..., special: ...}
 
@@ -67,13 +69,40 @@ async function init() {
   const fp = createFpControls(sceneCtx.camera, canvas, {
     getSize: () => model.size,
     onEnter: () => setFpUi(true, controls),
-    onExit: () => setFpUi(false, controls),
+    // Com o inventário aberto o lock solta-se mas continuamos "no mundo".
+    onExit: () => { if (!fpInventoryOpen) setFpUi(false, controls); },
     onError: () => status('O browser não deixou entrar no mundo. Clica na página e tenta outra vez.'),
   });
   sceneCtx.addTick((dt) => fp.tick(dt));
   document.getElementById('modeBtn').addEventListener('click', () => {
     if (fp.isEnabled()) fp.exit();
     else fp.enter();
+  });
+
+  // Inventário do modo jogo: E abre a gaveta de blocos, E/Esc/escolher volta.
+  closeFpInventory = (resume) => {
+    if (!fpInventoryOpen) return;
+    fpInventoryOpen = false;
+    document.getElementById('paletteFull').classList.add('hidden');
+    if (resume) fp.enter();
+    else setFpUi(false, controls);
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea')) return;
+    if (e.code === 'KeyE') {
+      if (fp.isEnabled()) {
+        fpInventoryOpen = true;
+        fp.exit();
+        document.getElementById('paletteFull').classList.remove('hidden');
+        status('Escolhe um bloco. E ou Esc voltam ao mundo.');
+        e.preventDefault();
+      } else if (fpInventoryOpen) {
+        closeFpInventory(true);
+        e.preventDefault();
+      }
+    } else if (e.code === 'Escape' && fpInventoryOpen) {
+      closeFpInventory(true);
+    }
   });
 
   renderPalette(tools);
@@ -121,6 +150,14 @@ function wireCanvasInput(sceneCtx, meshes, ghost, tools, fp) {
 
   function showTargetGhost(target) {
     if (!target) { ghost.hide(); return; }
+    // No modo jogo o contorno marca o bloco apontado (esquerdo parte-o);
+    // sobre o chão/plano mostra onde o direito vai construir.
+    if (fp.isEnabled()) {
+      if (target.kind === 'voxel') ghost.showErase(target.voxel);
+      else if (target.ghostVoxel) ghost.showBuild(activeBlockId, target.ghostVoxel);
+      else ghost.hide();
+      return;
+    }
     if (tools.getTool() === 'erase' && target.kind === 'voxel') ghost.showErase(target.voxel);
     else if (target.ghostVoxel) ghost.showBuild(activeBlockId, target.ghostVoxel);
     else ghost.hide();
@@ -131,25 +168,32 @@ function wireCanvasInput(sceneCtx, meshes, ghost, tools, fp) {
     if (fp.isEnabled()) showTargetGhost(castRay(model, fp.getRay(), layerCtl.rayOpts()));
   });
 
+  // Aplica uma ferramenta uma só vez (cliques do modo jogo), com undo próprio.
+  function applyOnce(toolName, target) {
+    const prevTool = tools.getTool();
+    tools.setTool(toolName);
+    tools.startStroke();
+    tools.applyAt(target);
+    const changes = tools.endStroke();
+    tools.setTool(prevTool);
+    if (changes.length) { history.commit(model); saveLocal(); }
+  }
+
   canvas.addEventListener('pointermove', (e) => {
+    if (fpInventoryOpen) return;
     const target = pointerToTarget(e);
     showTargetGhost(target);
     if (painting && target) tools.applyAt(target);
   });
 
   canvas.addEventListener('pointerdown', (e) => {
-    // Modo jogo, botão direito: colocar o bloco ativo (hábito Minecraft),
-    // seja qual for a ferramenta escolhida.
-    if (fp.isEnabled() && e.button === 2) {
+    if (fpInventoryOpen) return;
+    // Modo jogo, hábitos Minecraft: esquerdo parte, direito põe o bloco ativo.
+    if (fp.isEnabled()) {
       const target = pointerToTarget(e);
       if (!target) return;
-      const prevTool = tools.getTool();
-      tools.setTool('build');
-      tools.startStroke();
-      tools.applyAt(target);
-      const changes = tools.endStroke();
-      tools.setTool(prevTool);
-      if (changes.length) { history.commit(model); saveLocal(); }
+      if (e.button === 0) applyOnce('erase', target);
+      else if (e.button === 2) applyOnce('build', target);
       return;
     }
     if (e.button !== 0) return;
@@ -205,7 +249,7 @@ function setFpUi(on, controls) {
   const btn = document.getElementById('modeBtn');
   btn.textContent = on ? '🚪 Sair do mundo' : '🎮 Entrar no mundo';
   btn.setAttribute('aria-pressed', String(on));
-  if (on) status('Estás dentro do mundo! Esquerdo usa a ferramenta, direito põe blocos.');
+  if (on) status('Estás dentro do mundo! Esquerdo parte, direito põe, E escolhe blocos.');
 }
 
 function activateTool(name, tools) {
@@ -262,6 +306,7 @@ function makeSwatch(blockId, tools) {
     activeBlockId = blockId;
     tools.setBlock(blockId);
     document.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('active', s.dataset.blockId === blockId));
+    closeFpInventory?.(true);   // no modo jogo, escolher um bloco volta ao mundo
   });
   return btn;
 }
