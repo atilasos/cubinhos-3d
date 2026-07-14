@@ -11,6 +11,7 @@ import { paletteBlocks, BLOCK_BY_ID } from './blocks.js';
 import { ATLASES } from './atlas.js';
 import { loadBlockAtlases } from './textures.js';
 import { createViewsPanel } from './plan-panel.js';
+import { createExportPanel } from './export-panel.js';
 
 const STORAGE_KEY = 'cubinhos3d:project';
 
@@ -217,6 +218,17 @@ function wireViewsPanel() {
     atlasImages,
   });
   document.getElementById('viewsBtn').addEventListener('click', () => panel.toggle());
+
+  const exporter = createExportPanel({
+    host: document.getElementById('exportPanel'),
+    model,
+    onDownload: () => downloadMcStructure(model, 'cubinhos-3d.mcstructure'),
+    onStatus: status,
+  });
+  document.getElementById('exportStructure').addEventListener('click', () => {
+    panel.close();
+    exporter.toggle();
+  });
 }
 
 // ----- File / storage --------------------------------------------------------
@@ -259,11 +271,6 @@ function wireFileButtons(meshes) {
 
   document.getElementById('downloadProject').addEventListener('click', () => {
     downloadMcStructure(model, 'cubinhos-3d.mcstructure');
-  });
-
-  document.getElementById('exportStructure').addEventListener('click', () => {
-    downloadMcStructure(model, 'cubinhos-3d.mcstructure');
-    status('Ficheiro pronto. Abre o Structure Block no Minecraft Education.');
   });
 
   document.getElementById('openProject').addEventListener('change', async (e) => {

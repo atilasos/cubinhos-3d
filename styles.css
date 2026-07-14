@@ -279,6 +279,41 @@ h1, h2, h3, .brand-name { font-family: "Pixelify Sans", "Fredoka", system-ui, sa
 .material-swatch { border: 1px solid #55565a; image-rendering: pixelated; }
 .plan-total { font-weight: 600; margin: 10px 0 0; }
 
+/* Diálogo "Usar no Minecraft" */
+.export-route {
+  border: 2px solid var(--mc-paper-dark);
+  border-radius: 3px;
+  background: #d4d3cf;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.export-route h3 { margin: 0 0 6px; }
+.export-route p { margin: 0 0 8px; font-size: 14px; color: #2c2d30; }
+.export-route code {
+  background: #efeee9; border: 1px solid var(--mc-paper-dark);
+  border-radius: 2px; padding: 0 4px; font-size: 13px;
+}
+.route-action {
+  font: inherit; font-size: 13px; font-weight: 500;
+  padding: 7px 12px;
+  border: 2px solid #151516; border-radius: 3px;
+  background: var(--mc-green); color: #fff;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.5);
+  box-shadow: var(--bevel-out); cursor: pointer;
+}
+.route-action:active { box-shadow: var(--bevel-in); }
+.route-action:disabled { background: #8a8b8d; cursor: not-allowed; }
+.code-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.code-note { font-size: 12px; color: #55565a; }
+.code-box {
+  width: 100%; resize: vertical;
+  font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+  font-size: 12px; line-height: 1.4;
+  background: #1e1e1f; color: #d7f5c9;
+  border: 2px solid #151516; border-radius: 3px;
+  padding: 8px;
+}
+
 /* Impressão: só a folha do plano, em fundo branco */
 @media print {
   body.plan-open > *:not(#viewsPanel) { display: none !important; }
