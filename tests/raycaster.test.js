@@ -132,3 +132,37 @@ test('plane: em empate exato o voxel ganha (visto de baixo)', () => {
   assert.equal(hit.kind, 'voxel');
   assert.deepEqual(hit.voxel, [5, 2, 5]);
 });
+
+test('face lateral de um bloco no chão ganha ao plano do chão (partir em modo jogo)', () => {
+  const model = createModel();
+  setVoxel(model, 5, 0, 5, 'minecraft:stone');
+  // Olhar quase horizontal, ligeiramente para baixo, apontado à face -x do bloco.
+  const hit = castRay(model, { origin: [3.5, 0.5, 5.5], dir: [1, -0.1, 0] });
+  assert.equal(hit.kind, 'voxel');
+  assert.deepEqual(hit.voxel, [5, 0, 5]);
+  assert.deepEqual(hit.normal, [-1, 0, 0]);
+});
+
+test('chão continua a funcionar quando não há blocos no caminho', () => {
+  const model = createModel();
+  const hit = castRay(model, { origin: [3.5, 0.5, 5.5], dir: [1, -0.1, 0] });
+  assert.equal(hit.kind, 'floor');
+});
+
+test('raio que entra exatamente na fronteira do mundo não devolve null', () => {
+  const model = createModel();
+  // Entrada exata em y=32.0 (topo do mundo), a descer: tem de chegar ao chão.
+  const hit = castRay(model, { origin: [16.5, 40, 16.5], dir: [0, -1, 0] });
+  assert.equal(hit.kind, 'floor');
+  assert.deepEqual(hit.ghostVoxel, [16, 0, 16]);
+});
+
+test('vista de frente: raio quase horizontal entra por z=32 e parte a fila do chão', () => {
+  const model = createModel();
+  setVoxel(model, 12, 0, 15, 'minecraft:grass_block');
+  // Câmara FRENTE (fora do mundo, +z), apontada ao centro da face frontal.
+  const hit = castRay(model, { origin: [16, 12.056, 72], dir: [-3.5, -11.556, -56] });
+  assert.equal(hit.kind, 'voxel');
+  assert.deepEqual(hit.voxel, [12, 0, 15]);
+  assert.deepEqual(hit.normal, [0, 0, 1]);
+});

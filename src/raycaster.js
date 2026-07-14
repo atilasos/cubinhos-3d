@@ -40,16 +40,22 @@ export function castRay(model, ray, opts = {}) {
     return solidHit;
   }
 
-  let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+  // Célula inicial presa aos limites: um raio que entra exatamente num plano
+  // de fronteira (ex.: z=32.0) faria floor() cair na célula 32, fora do mundo,
+  // e devolvia null — era isto que tornava os cliques "pequenos" de certas vistas.
+  const x0 = Math.max(0, Math.min(sx - 1, Math.floor(ox)));
+  const y0 = Math.max(0, Math.min(sy - 1, Math.floor(oy)));
+  const z0 = Math.max(0, Math.min(sz - 1, Math.floor(oz)));
+  let x = x0, y = y0, z = z0;
   const stepX = dx > 0 ? 1 : -1;
   const stepY = dy > 0 ? 1 : -1;
   const stepZ = dz > 0 ? 1 : -1;
   const tDeltaX = dx !== 0 ? Math.abs(1 / dx) : Infinity;
   const tDeltaY = dy !== 0 ? Math.abs(1 / dy) : Infinity;
   const tDeltaZ = dz !== 0 ? Math.abs(1 / dz) : Infinity;
-  let tMaxX = dx !== 0 ? ((dx > 0 ? Math.floor(ox) + 1 - ox : ox - Math.floor(ox)) * tDeltaX) : Infinity;
-  let tMaxY = dy !== 0 ? ((dy > 0 ? Math.floor(oy) + 1 - oy : oy - Math.floor(oy)) * tDeltaY) : Infinity;
-  let tMaxZ = dz !== 0 ? ((dz > 0 ? Math.floor(oz) + 1 - oz : oz - Math.floor(oz)) * tDeltaZ) : Infinity;
+  let tMaxX = dx !== 0 ? ((dx > 0 ? x0 + 1 - ox : ox - x0) * tDeltaX) : Infinity;
+  let tMaxY = dy !== 0 ? ((dy > 0 ? y0 + 1 - oy : oy - y0) * tDeltaY) : Infinity;
+  let tMaxZ = dz !== 0 ? ((dz > 0 ? z0 + 1 - oz : oz - z0) * tDeltaZ) : Infinity;
 
   for (let step = 0; step < MAX_STEPS; step += 1) {
     if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) {
@@ -68,7 +74,11 @@ export function castRay(model, ray, opts = {}) {
     }
     if (dy < 0 && y === 0 && stepY === -1) {
       const tToFloor = ((0 - oy) / dy);
-      if (tToFloor > 0 && tToFloor <= tMaxY) {
+      // Só é chão se o raio atingir y=0 ainda DENTRO desta célula — se sair
+      // primeiro por uma face lateral (tMaxX/tMaxZ), pode haver um bloco ao
+      // lado; sem este guarda, partir blocos assentes no chão falhava ao
+      // apontar para a face lateral.
+      if (tToFloor > 0 && tToFloor <= tMaxY && tToFloor <= tMaxX && tToFloor <= tMaxZ) {
         const fx = ox + dx * tToFloor;
         const fz = oz + dz * tToFloor;
         const gx = Math.max(0, Math.min(sx - 1, Math.floor(fx)));
