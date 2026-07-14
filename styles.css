@@ -245,6 +245,7 @@ h1, h2, h3, .brand-name { font-family: "Pixelify Sans", "Fredoka", system-ui, sa
   box-shadow: var(--bevel-out); cursor: pointer;
 }
 .dialog-actions button:active { box-shadow: var(--bevel-in); }
+.dialog-actions .plan-reset { background: #6f7073; }
 
 /* Vistas do plano de construção */
 .views-grid {

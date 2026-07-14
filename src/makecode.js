@@ -147,7 +147,9 @@ export function generateAgentCode(model, { chatCommand = 'agente' } = {}) {
   const { approx, unknown } = collectApprox(model);
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  const letterByBlock = new Map();
+  // A legenda é indexada pela constante MakeCode, não pelo id: blocos
+  // aproximados para a mesma constante partilham a letra.
+  const letterByExpr = new Map();
   const legendExprs = [];
   const legendNames = [];
   let placed = 0;
@@ -160,16 +162,17 @@ export function generateAgentCode(model, { chatCommand = 'agente' } = {}) {
       for (let x = min.x; x <= max.x; x += 1) {
         const id = cellId(model, x, y, z);
         if (!id || id === AIR || !MAKECODE[id]) { row += '.'; continue; }
-        if (!letterByBlock.has(id)) {
-          if (letterByBlock.size >= LETTERS.length) {
+        const expr = MAKECODE[id].expr;
+        if (!letterByExpr.has(expr)) {
+          if (letterByExpr.size >= LETTERS.length) {
             return { code: '', stats: { ...emptyStats(), error: 'too-many-blocks', approx, unknown } };
           }
-          const letter = LETTERS[letterByBlock.size];
-          letterByBlock.set(id, letter);
-          legendExprs.push(MAKECODE[id].expr);
-          legendNames.push(`//   ${letterByBlock.get(id)} = ${blockName(id)}`);
+          const letter = LETTERS[letterByExpr.size];
+          letterByExpr.set(expr, letter);
+          legendExprs.push(expr);
+          legendNames.push(`//   ${letter} = ${blockName(id)}`);
         }
-        row += letterByBlock.get(id);
+        row += letterByExpr.get(expr);
         placed += 1;
       }
       rows.push(row);
@@ -177,7 +180,7 @@ export function generateAgentCode(model, { chatCommand = 'agente' } = {}) {
     layers.push(rows.join('|'));
   }
 
-  const letters = [...letterByBlock.values()].join('');
+  const letters = [...letterByExpr.values()].join('');
   const size = { x: max.x - min.x + 1, y: max.y - min.y + 1, z: max.z - min.z + 1 };
   const code = [
     `// O agente constrói a tua obra (${size.x}×${size.y}×${size.z} blocos) camada a camada,`,

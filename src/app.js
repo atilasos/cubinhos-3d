@@ -49,8 +49,8 @@ async function init() {
   meshes.rebuild(model);
   wireCanvasInput(sceneCtx, meshes, ghost, tools);
   wireToolButtons(tools, meshes);
-  wireFileButtons(meshes);
-  wireViewsPanel();
+  const memPlan = wireViewsPanel();
+  wireFileButtons(meshes, memPlan);
   loadLocal(meshes);
   status('');
 }
@@ -239,6 +239,8 @@ function wireViewsPanel() {
   document.getElementById('planBtn').addEventListener('click', () => show(memPlan));
   document.getElementById('viewsBtn').addEventListener('click', () => show(panel));
   document.getElementById('exportStructure').addEventListener('click', () => show(exporter));
+
+  return memPlan;
 }
 
 // ----- File / storage --------------------------------------------------------
@@ -258,15 +260,16 @@ function loadLocal(meshes) {
   } catch { return false; }
 }
 
-function wireFileButtons(meshes) {
+function wireFileButtons(meshes, memPlan) {
   document.getElementById('newProject').addEventListener('click', () => {
     const hasContent = model.cells.some((id) => id && id !== 'minecraft:air');
-    if (hasContent && !confirm('Começar uma nova construção apaga a actual. Continuar?')) return;
+    if (hasContent && !confirm('Começar uma nova construção apaga a actual e o plano. Continuar?')) return;
     clearModel(model);
     history.commit(model);
     meshes.rebuild(model);
+    memPlan.reset();
     saveLocal();
-    status('Nova construção começada.');
+    status('Nova construção começada. Faz primeiro o teu plano!');
   });
 
   document.getElementById('saveLocal').addEventListener('click', () => {

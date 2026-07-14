@@ -80,9 +80,14 @@ export function createExportPanel({ host, model, onDownload, onStatus }) {
     const copyBtn = host.querySelector(`[data-copy="${kind}"]`);
     if (!code) {
       box.value = '';
-      box.placeholder = 'Ainda não há blocos na tua construção.';
       copyBtn.disabled = true;
-      note.textContent = '';
+      if (stats.error === 'too-many-blocks') {
+        box.placeholder = 'A tua obra tem demasiados tipos de blocos para o Agente.';
+        note.textContent = 'Usa o código do Construtor (em cima) ou o ficheiro.';
+      } else {
+        box.placeholder = 'Ainda não há blocos na tua construção.';
+        note.textContent = '';
+      }
       return;
     }
     box.value = code;

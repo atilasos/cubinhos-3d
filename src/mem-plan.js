@@ -13,7 +13,7 @@ const STEPS = [
 ];
 
 export function createMemPlan({ host, onStatus }) {
-  const state = load();
+  let state = load();
 
   host.classList.add('mc-dialog');
   host.innerHTML = `
@@ -43,9 +43,17 @@ export function createMemPlan({ host, onStatus }) {
           placeholder="Mudar de ideias faz parte: ex.: usei pedra em vez de madeira porque…"></textarea>
       </label>
     </div>
+    <footer class="dialog-actions">
+      <button type="button" class="plan-reset" data-reset>🧹 Começar um plano novo</button>
+    </footer>
   `;
 
   host.querySelector('.dialog-close').addEventListener('click', close);
+  host.querySelector('[data-reset]').addEventListener('click', () => {
+    if (!confirm('Apagar este plano e começar um novo?')) return;
+    reset();
+    onStatus?.('Plano novo. O que queres construir desta vez?');
+  });
 
   for (const input of host.querySelectorAll('[data-field]')) {
     input.value = state[input.dataset.field] ?? '';
@@ -89,7 +97,15 @@ export function createMemPlan({ host, onStatus }) {
     };
   }
 
-  return { open, close, toggle, getMeta };
+  // Limpa o plano (usado ao começar uma construção nova).
+  function reset() {
+    state = {};
+    save(state);
+    for (const input of host.querySelectorAll('[data-field]')) input.value = '';
+    for (const box of host.querySelectorAll('[data-step]')) box.checked = false;
+  }
+
+  return { open, close, toggle, getMeta, reset };
 }
 
 function load() {

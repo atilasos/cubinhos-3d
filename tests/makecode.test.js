@@ -90,6 +90,16 @@ test('agente: modelo vazio devolve código vazio', () => {
   assert.equal(code, '');
 });
 
+test('agente: blocos aproximados para a mesma constante partilham a letra', () => {
+  const m = createModel({ x: 2, y: 1, z: 1 });
+  setVoxel(m, 0, 0, 0, 'minecraft:oak_log');
+  setVoxel(m, 1, 0, 0, 'minecraft:oak_wood');   // aproxima para LOG_OAK
+  const { code } = generateAgentCode(m);
+  assert.match(code, /let letras = "A"/);
+  assert.match(code, /let blocos = \[LOG_OAK\]/);
+  assert.match(code, /"AA",/);
+});
+
 test('legenda A = primeiro bloco encontrado, com nome em português', () => {
   const m = createModel({ x: 2, y: 1, z: 1 });
   setVoxel(m, 0, 0, 0, GRASS);
