@@ -19,14 +19,16 @@ export function createVoxelMeshes(scene, atlases) {
     meshesById.set(block.id, { mesh, slots: new Map(), free: [] });
   }
 
-  function rebuild(model) {
+  // maxY: não instanciar voxels acima desta altura (modo "só até esta camada").
+  function rebuild(model, maxY = Infinity) {
     for (const entry of meshesById.values()) {
       entry.mesh.count = 0;
       entry.slots.clear();
       entry.free.length = 0;
     }
+    const yTop = Math.min(model.size.y - 1, maxY);
     for (let x = 0; x < model.size.x; x += 1) {
-      for (let y = 0; y < model.size.y; y += 1) {
+      for (let y = 0; y <= yTop; y += 1) {
         for (let z = 0; z < model.size.z; z += 1) {
           const id = model.cells[x * model.size.y * model.size.z + y * model.size.z + z];
           if (id && id !== AIR) appendInstance(id, x, y, z);

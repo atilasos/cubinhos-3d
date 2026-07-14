@@ -13,6 +13,8 @@ import { loadBlockAtlases } from './textures.js';
 import { createViewsPanel } from './plan-panel.js';
 import { createExportPanel } from './export-panel.js';
 import { createMemPlan } from './mem-plan.js';
+import { createLayerPlane } from './layer-plane.js';
+import { createLayerControl } from './layer-control.js';
 
 const STORAGE_KEY = 'cubinhos3d:project';
 
@@ -21,8 +23,14 @@ const model = createModel();
 const history = createHistory(model);
 
 let activeBlockId = 'minecraft:grass_block';
+let layerCtl = null;      // controlo de camadas (criado em init)
 const swatchCache = new Map();
 const atlasImages = {};   // {natural: HTMLImageElement, color: ..., special: ...}
+
+// Reconstrói as instâncias respeitando o corte de camada ativo.
+function refreshMeshes(meshes) {
+  meshes.rebuild(model, layerCtl ? layerCtl.maxY() : Infinity);
+}
 
 init().catch((err) => {
   console.error(err);
@@ -40,13 +48,23 @@ async function init() {
   const controls = createControls(sceneCtx.camera, canvas);
   attachViewCube(controls, document.getElementById('viewcubeHost'));
 
+  const layerPlane = createLayerPlane(sceneCtx.scene, model.size);
+  layerCtl = createLayerControl({
+    host: document.getElementById('layerHost'),
+    sizeY: model.size.y,
+    onChange: (st) => {
+      layerPlane.update(st);
+      refreshMeshes(meshes);
+    },
+  });
+
   const tools = createTools(model, (changes) => {
     for (const c of changes) meshes.setVoxel(c.prevId, c.nextId, c.x, c.y, c.z);
   });
   tools.setBlock(activeBlockId);
 
   renderPalette(tools);
-  meshes.rebuild(model);
+  refreshMeshes(meshes);
   wireCanvasInput(sceneCtx, meshes, ghost, tools);
   wireToolButtons(tools, meshes);
   const memPlan = wireViewsPanel();
@@ -79,7 +97,11 @@ function wireCanvasInput(sceneCtx, meshes, ghost, tools) {
     ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     ray.setFromCamera(ndc, sceneCtx.camera);
-    return castRay(model, { origin: ray.ray.origin.toArray(), dir: ray.ray.direction.toArray() });
+    return castRay(
+      model,
+      { origin: ray.ray.origin.toArray(), dir: ray.ray.direction.toArray() },
+      layerCtl.rayOpts(),
+    );
   }
 
   canvas.addEventListener('pointermove', (e) => {
@@ -143,8 +165,8 @@ function activateTool(name, tools) {
   });
 }
 
-function undo(meshes) { if (history.undo(model)) { meshes.rebuild(model); saveLocal(); } }
-function redo(meshes) { if (history.redo(model)) { meshes.rebuild(model); saveLocal(); } }
+function undo(meshes) { if (history.undo(model)) { refreshMeshes(meshes); saveLocal(); } }
+function redo(meshes) { if (history.redo(model)) { refreshMeshes(meshes); saveLocal(); } }
 
 // ----- Palette ---------------------------------------------------------------
 function renderPalette(tools) {
@@ -255,7 +277,7 @@ function loadLocal(meshes) {
     const next = deserializeModel(raw);
     model.cells = next.cells; model.size = next.size;
     history.reset(model);
-    meshes.rebuild(model);
+    refreshMeshes(meshes);
     return true;
   } catch { return false; }
 }
@@ -266,7 +288,7 @@ function wireFileButtons(meshes, memPlan) {
     if (hasContent && !confirm('Começar uma nova construção apaga a actual e o plano. Continuar?')) return;
     clearModel(model);
     history.commit(model);
-    meshes.rebuild(model);
+    refreshMeshes(meshes);
     memPlan.reset();
     saveLocal();
     status('Nova construção começada. Faz primeiro o teu plano!');
@@ -302,7 +324,7 @@ function wireFileButtons(meshes, memPlan) {
       }
       model.cells = imported.cells; model.size = imported.size;
       history.reset(model);
-      meshes.rebuild(model);
+      refreshMeshes(meshes);
       saveLocal();
       const msg = dropped > 0
         ? `Importado, mas ${dropped} blocos não suportados foram removidos.`
