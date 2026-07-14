@@ -10,6 +10,7 @@ import { exportMcStructure, importMcStructure, downloadMcStructure } from './mcs
 import { paletteBlocks, BLOCK_BY_ID } from './blocks.js';
 import { ATLASES } from './atlas.js';
 import { loadBlockAtlases } from './textures.js';
+import { createViewsPanel } from './plan-panel.js';
 
 const STORAGE_KEY = 'cubinhos3d:project';
 
@@ -47,6 +48,7 @@ async function init() {
   wireCanvasInput(sceneCtx, meshes, ghost, tools);
   wireToolButtons(tools, meshes);
   wireFileButtons(meshes);
+  wireViewsPanel();
   loadLocal(meshes);
   status('');
 }
@@ -205,6 +207,16 @@ function swatchDataUrl(block) {
   const url = `url("${c.toDataURL()}")`;
   swatchCache.set(block.id, url);
   return url;
+}
+
+// ----- Plano de construção (vistas + materiais) -------------------------------
+function wireViewsPanel() {
+  const panel = createViewsPanel({
+    host: document.getElementById('viewsPanel'),
+    model,
+    atlasImages,
+  });
+  document.getElementById('viewsBtn').addEventListener('click', () => panel.toggle());
 }
 
 // ----- File / storage --------------------------------------------------------
