@@ -31,9 +31,9 @@ export const BLOCKS = [
     faces: { top: { col: 1, row: 4 }, bottom: { col: 1, row: 4 }, side: { col: 0, row: 3 } } },
   { id: 'minecraft:dark_oak_log',  name: 'Tronco escuro', color: '#3a2818', category: WOOD,   atlas: 'natural', col: 1, row: 3,
     faces: { top: { col: 3, row: 4 }, bottom: { col: 3, row: 4 }, side: { col: 1, row: 3 } } },
-  { id: 'minecraft:oak_planks',    name: 'Tábuas',        color: '#b98b4b', category: WOOD,   atlas: 'natural', col: 2, row: 3 },
+  { id: 'minecraft:oak_planks',    name: 'Tábuas',        color: '#d89d53', category: WOOD,   atlas: 'natural', col: 2, row: 3 },
   { id: 'minecraft:oak_wood',      name: 'Casca',         color: '#5d4222', category: WOOD,   atlas: 'natural', col: 3, row: 3 },
-  { id: 'minecraft:oak_leaves',    name: 'Folhas',        color: '#4a7d2a', category: NATURE, atlas: 'natural', col: 0, row: 4 },
+  { id: 'minecraft:oak_leaves',    name: 'Folhas',        color: '#4da52d', category: NATURE, atlas: 'natural', col: 0, row: 4 },
 
   // ── Atlas cor (8×4) — concrete rows 0-1, wool rows 2-3 ─────────────
   { id: 'minecraft:white_concrete',      name: 'Branco',         color: '#f2f3f3', category: CONCRETE, atlas: 'color', col: 0, row: 0 },
@@ -41,7 +41,7 @@ export const BLOCKS = [
   { id: 'minecraft:gray_concrete',       name: 'Cinza',          color: '#373a3e', category: CONCRETE, atlas: 'color', col: 2, row: 0 },
   { id: 'minecraft:black_concrete',      name: 'Preto',          color: '#080a0f', category: CONCRETE, atlas: 'color', col: 3, row: 0 },
   { id: 'minecraft:brown_concrete',      name: 'Castanho',       color: '#603b1f', category: CONCRETE, atlas: 'color', col: 4, row: 0 },
-  { id: 'minecraft:red_concrete',        name: 'Vermelho',       color: '#8e2020', category: CONCRETE, atlas: 'color', col: 5, row: 0 },
+  { id: 'minecraft:red_concrete',        name: 'Vermelho',       color: '#ea3935', category: CONCRETE, atlas: 'color', col: 5, row: 0 },
   { id: 'minecraft:orange_concrete',     name: 'Laranja',        color: '#e06101', category: CONCRETE, atlas: 'color', col: 6, row: 0 },
   { id: 'minecraft:yellow_concrete',     name: 'Amarelo',        color: '#f0af15', category: CONCRETE, atlas: 'color', col: 7, row: 0 },
   { id: 'minecraft:lime_concrete',       name: 'Lima',           color: '#5ea918', category: CONCRETE, atlas: 'color', col: 0, row: 1 },
@@ -72,7 +72,7 @@ export const BLOCKS = [
 
   // ── Atlas especial (4×4) ───────────────────────────────────────────
   { id: 'minecraft:glass',                     name: 'Vidro',           color: '#a8d8ff', category: GLASS,   atlas: 'special', col: 0, row: 0 },
-  { id: 'minecraft:light_blue_stained_glass',  name: 'Vidro azul',      color: '#75c7ee', category: GLASS,   atlas: 'special', col: 1, row: 0 },
+  { id: 'minecraft:light_blue_stained_glass',  name: 'Vidro azul',      color: '#54c8fa', category: GLASS,   atlas: 'special', col: 1, row: 0 },
   { id: 'minecraft:gold_block',                name: 'Ouro',            color: '#f5d33b', category: SPECIAL, atlas: 'special', col: 2, row: 0 },
   { id: 'minecraft:iron_block',                name: 'Ferro',           color: '#d8d8d8', category: SPECIAL, atlas: 'special', col: 3, row: 0 },
   { id: 'minecraft:diamond_block',             name: 'Diamante',        color: '#63d6cf', category: SPECIAL, atlas: 'special', col: 0, row: 1 },

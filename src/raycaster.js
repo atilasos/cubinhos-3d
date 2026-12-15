@@ -78,7 +78,7 @@ export function castRay(model, ray, opts = {}) {
       // primeiro por uma face lateral (tMaxX/tMaxZ), pode haver um bloco ao
       // lado; sem este guarda, partir blocos assentes no chão falhava ao
       // apontar para a face lateral.
-      if (tToFloor > 0 && tToFloor <= tMaxY && tToFloor <= tMaxX && tToFloor <= tMaxZ) {
+      if (tToFloor > 0 && tToFloor <= tMaxX + 1e-9 && tToFloor <= tMaxZ + 1e-9) {
         const fx = ox + dx * tToFloor;
         const fz = oz + dz * tToFloor;
         const gx = Math.max(0, Math.min(sx - 1, Math.floor(fx)));

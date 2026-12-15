@@ -1,101 +1,68 @@
 import * as THREE from 'three';
 
-const WORLD = 32;
-
 export function createScene(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  scene.background = makeSkyTexture();
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 500);
+  const sun = new THREE.DirectionalLight(0xfff6df, 2.45);
+  sun.position.set(-14, 60, 48);
+  sun.target.position.set(16, 3, 16);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1536, 1536);
+  Object.assign(sun.shadow.camera, { left: -26, right: 26, bottom: -26, top: 26, near: 1, far: 120 });
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.bias = -0.00015;
+  scene.add(new THREE.HemisphereLight(0xfffcff, 0xd7e3ff, 1.94), sun, sun.target);
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
-  setHomeView(camera);
-
-  const ambient = new THREE.AmbientLight(0xffffff, 0.6);
-  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
-  sun.position.set(40, 60, 30);
-  scene.add(ambient, sun);
-
-  scene.add(makeFloorPlane());
-  scene.add(makeWorldBoundsLines());
-
-  resize(renderer, camera, canvas);
-  window.addEventListener('resize', () => resize(renderer, camera, canvas));
+  const floor = new THREE.Group();
+  scene.add(floor);
+  const plane = new THREE.Mesh(
+    new THREE.PlaneGeometry(32, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xf4fcff,
+      transparent: true,
+      opacity: 0.66,
+      depthWrite: false,
+    }),
+  );
+  plane.rotation.x = -Math.PI / 2;
+  const grid = new THREE.GridHelper(32, 32, 0x3175b5, 0x569bd0);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.6;
+  grid.position.y = 0.002;
+  floor.add(plane, grid);
+  floor.position.set(16, -0.008, 16);
 
   const ticks = new Set();
-  let lastTime = performance.now();
-
-  function render() { renderer.render(scene, camera); }
-  function loop(now = performance.now()) {
+  let dirty = true,
+    lastTime = performance.now();
+  function invalidate() {
+    dirty = true;
+  }
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }
+  resize();
+  new ResizeObserver(resize).observe(canvas);
+  function loop(now) {
     const dt = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
-    for (const fn of ticks) fn(dt);
-    render();
+    for (const tick of ticks) tick(dt);
+    if (dirty) {
+      renderer.render(scene, camera);
+      dirty = false;
+    }
     requestAnimationFrame(loop);
   }
-  loop();
-
-  return {
-    scene, camera, renderer, render,
-    addTick: (fn) => ticks.add(fn),
-    removeTick: (fn) => ticks.delete(fn),
-  };
-}
-
-function setHomeView(camera) {
-  const center = new THREE.Vector3(WORLD / 2, 0, WORLD / 2);
-  camera.position.set(center.x + 36, 36, center.z + 36);
-  camera.lookAt(center);
-}
-
-function makeSkyTexture() {
-  const c = document.createElement('canvas');
-  c.width = 2; c.height = 256;
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#bfe3ff');
-  grad.addColorStop(1, '#dff3ff');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 2, 256);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeFloorPlane() {
-  const group = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(WORLD, WORLD);
-  const mat = new THREE.MeshLambertMaterial({ color: 0xcfeaff });
-  const plane = new THREE.Mesh(geo, mat);
-  plane.rotation.x = -Math.PI / 2;
-  plane.position.set(WORLD / 2, 0, WORLD / 2);
-  group.add(plane);
-  // Grid 1×1 ligeiramente visível
-  const grid = new THREE.GridHelper(WORLD, WORLD, 0x99c2e5, 0x99c2e5);
-  grid.position.set(WORLD / 2, 0.001, WORLD / 2);
-  grid.material.opacity = 0.35;
-  grid.material.transparent = true;
-  group.add(grid);
-  return group;
-}
-
-function makeWorldBoundsLines() {
-  const geo = new THREE.BoxGeometry(WORLD, WORLD, WORLD);
-  const edges = new THREE.EdgesGeometry(geo);
-  const mat = new THREE.LineDashedMaterial({ color: 0x88aacc, dashSize: 0.6, gapSize: 0.4, opacity: 0.55, transparent: true });
-  const line = new THREE.LineSegments(edges, mat);
-  line.computeLineDistances();
-  line.position.set(WORLD / 2, WORLD / 2, WORLD / 2);
-  return line;
-}
-
-function resize(renderer, camera, canvas) {
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  if (w === 0 || h === 0) return;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  requestAnimationFrame(loop);
+  return { scene, camera, floor, invalidate, addTick: (fn) => ticks.add(fn) };
 }

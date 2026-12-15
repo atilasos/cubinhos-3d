@@ -166,3 +166,13 @@ test('vista de frente: raio quase horizontal entra por z=32 e parte a fila do ch
   assert.deepEqual(hit.voxel, [12, 0, 15]);
   assert.deepEqual(hit.normal, [0, 0, 1]);
 });
+
+test('vista oblíqua alcança o centro de todos os 1024 quadrados do chão', () => {
+  const model = createModel();
+  const origin = [45, 65, 56];
+  for (let x=0; x<32; x++) for (let z=0; z<32; z++) {
+    const dir = [x+.5-origin[0], -origin[1], z+.5-origin[2]];
+    const hit = castRay(model, {origin, dir});
+    assert.deepEqual(hit?.ghostVoxel, [x, 0, z]);
+  }
+});

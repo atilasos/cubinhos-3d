@@ -14,8 +14,8 @@ export function createExportPanel({ host, model, onDownload, onStatus }) {
     <div class="dialog-body">
       <section class="export-route">
         <h3>1 · Com um ficheiro (Structure Block)</h3>
-        <p>Descarrega o ficheiro e pede ajuda para o importar:
-          no Minecraft escreve <code>/give @s structure_block</code>, muda o bloco
+        <p>O ficheiro inclui só a área da obra. Escolhe uma zona livre, pois o interior pode substituir blocos existentes. Pede ajuda para importar no Windows, se o botão Import estiver disponível.
+          No Minecraft escreve <code>/give @s structure_block</code>, muda o bloco
           para <strong>Load</strong>, escolhe o ficheiro em <strong>Import</strong> e carrega em <strong>Load</strong>.</p>
         <button type="button" class="route-action" data-download>💾 Descarregar .mcstructure</button>
       </section>
@@ -70,6 +70,7 @@ export function createExportPanel({ host, model, onDownload, onStatus }) {
   }
 
   function refresh() {
+    host.querySelector('[data-download]').disabled = !model.cells.some(id=>id!=='minecraft:air');
     fill('builder', generateBuilderCode(model));
     fill('agent', generateAgentCode(model));
   }

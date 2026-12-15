@@ -90,9 +90,10 @@ function fill(px, c) {
 
 // Ruído granulado clássico: base + variantes espalhadas.
 function speckle(px, base, variants, density = 0.5) {
-  for (let y = 0; y < CELL; y += 1) {
-    for (let x = 0; x < CELL; x += 1) {
-      px.set(x, y, px.rnd() < density ? variants[Math.floor(px.rnd() * variants.length)] : base);
+  for (let y = 0; y < CELL; y += 2) {
+    for (let x = 0; x < CELL; x += 2) {
+      const color = px.rnd() < density ? variants[Math.floor(px.rnd() * variants.length)] : base;
+      for (let v=0; v<2; v++) for (let u=0; u<2; u++) px.set(x+u,y+v,color);
     }
   }
 }
@@ -253,10 +254,10 @@ function blotches(px, base, bright, brighter) {
 }
 
 // ── Definição dos atlas ───────────────────────────────────────────────────────
-const GREENS = [hex('#6fae3a'), hex('#7cbf45'), hex('#649e33'), hex('#5a8f2c')];
-const DIRT = hex('#8a6244');
+const GREENS = [hex('#83c843'), hex('#93d349'), hex('#79bf3f'), hex('#70b736')];
+const DIRT = hex('#a46741');
 const DIRT_VARS = [hex('#7a5539'), hex('#96704f'), hex('#6e4c33')];
-const OAK = hex('#6e5230');
+const OAK = hex('#885032');
 const BIRCH = hex('#e2ddca');
 const DARKOAK = hex('#3d2b18');
 
@@ -294,11 +295,11 @@ const NATURAL = {
     }],
     'oak-side': [0, 3, (px) => bark(px, OAK)],
     'darkoak-side': [1, 3, (px) => bark(px, DARKOAK)],
-    'planks': [2, 3, (px) => planks(px, hex('#b98b4b'))],
+    'planks': [2, 3, (px) => planks(px, hex('#d89d53'))],
     'oak-bark': [3, 3, (px) => bark(px, shade(OAK, 0.85), true)],
     'leaves': [0, 4, (px) => {
-      speckle(px, hex('#3f6d22'), [hex('#4a7d2a'), hex('#356018'), hex('#57903a')], 0.7);
-      for (let k = 0; k < 7; k += 1) px.set(Math.floor(px.rnd() * CELL), Math.floor(px.rnd() * CELL), hex('#1e3510'));
+      speckle(px, hex('#4da52d'), [hex('#5ab931'), hex('#369127'), hex('#6ac538')], 0.7);
+      for (let k = 0; k < 7; k += 1) px.set(Math.floor(px.rnd() * CELL), Math.floor(px.rnd() * CELL), hex('#308132'));
     }],
     'oak-top': [1, 4, (px) => logTop(px, OAK, hex('#b08d55'))],
     'birch-top': [2, 4, (px) => logTop(px, BIRCH, hex('#d6c194'))],
@@ -314,7 +315,7 @@ const NATURAL = {
 // Concrete (liso) e wool (trama), 16 cores cada, na ordem atual de blocks.js.
 const COLOR_GRID = [
   ['white', '#f2f3f3'], ['light_gray', '#8e8e86'], ['gray', '#43474b'], ['black', '#141519'],
-  ['brown', '#603b1f'], ['red', '#8e2020'], ['orange', '#e06101'], ['yellow', '#f0af15'],
+  ['brown', '#603b1f'], ['red', '#ea3935'], ['orange', '#e06101'], ['yellow', '#f0af15'],
   ['lime', '#5ea918'], ['green', '#495b24'], ['cyan', '#157788'], ['light_blue', '#2389c6'],
   ['blue', '#2c2e8f'], ['purple', '#641f9c'], ['magenta', '#a9309f'], ['pink', '#d5658e'],
 ];
@@ -343,7 +344,7 @@ const SPECIAL = {
   cols: 4, rows: 4, file: 'atlas-especial.png',
   cells: {
     'glass': [0, 0, (px) => glass(px, hex('#d3ecf8'))],
-    'lb-glass': [1, 0, (px) => glass(px, hex('#75c7ee'))],
+    'lb-glass': [1, 0, (px) => glass(px, hex('#54c8fa'))],
     'gold': [2, 0, (px) => { speckle(px, hex('#f0c53a'), [hex('#f8d963'), hex('#dbb02c')], 0.35); bevelFrame(px, hex('#f0c53a')); px.set(7, 7, hex('#fdf0a8')); px.set(8, 8, hex('#fdf0a8')); }],
     'iron': [3, 0, (px) => { speckle(px, hex('#d8d8d8'), [hex('#e4e4e4'), hex('#c8c8c8')], 0.3); bevelFrame(px, hex('#d8d8d8')); }],
     'diamond': [0, 1, (px) => { speckle(px, hex('#63d6cf'), [hex('#83e6de'), hex('#4cbfb9'), hex('#a9f2ec')], 0.4); bevelFrame(px, hex('#63d6cf')); }],

@@ -1,21 +1,43 @@
-# Cubinhos 3D — Construtor Voxel para Minecraft Education
+# Cubinhos 3D
 
-Cubinhos 3D é uma aplicação estática para alunos do 1.º ciclo planearem construções em blocos reais do Minecraft. Usa um único ficheiro `.mcstructure` para guardar, abrir novamente no Cubinhos 3D e importar no Minecraft Education/Bedrock.
+Um estúdio para alunos do 1.º ciclo planearem, experimentarem e explicarem construções em blocos antes de as levar para o Minecraft Education. Os blocos, as texturas e os modelos são editáveis.
 
-## Como usar
+## Abrir na sala de aula
 
-1. Abre `index.html` ou publica este repositório no GitHub Pages.
-2. Escolhe uma ferramenta na lateral esquerda: 🧱 Construir · 🧽 Apagar · 💧 Pintar · 🪣 Encher (atalhos `1` `2` `3` `4`).
-3. Escolhe um bloco na paleta em baixo. ▾ "mais" mostra todos por categoria.
-4. **Botão esquerdo** numa face do canvas aplica a ferramenta. Arrastar pinta em fila.
-5. **Botão direito + arrastar** roda a câmara à volta da maquete. **Roda do rato** faz zoom.
-6. ViewCube no canto direito salta para vistas alinhadas. ⟲ ⟳ rodam 45°. 🏠 (ou `Espaço`) repõe.
-7. **Guardar / Abrir** mantém o projecto no browser. **Descarregar .mcstructure** exporta para Minecraft Education.
-8. **🎮 Entrar no mundo** muda para o modo jogo: voas dentro da construção como no Minecraft (rato olha, `WASD` move, `Espaço`/`Shift` sobe e desce, `Esc` sai). Como no jogo: **esquerdo parte**, **direito põe** o bloco escolhido e **`E`** abre o inventário de blocos.
-9. **📐 Camadas** liga o plano de trabalho: sobe e desce a camada com ▲▼, constrói diretamente sobre a grelha dourada (mesmo no ar) e usa "👁 Só até aqui" para esconder tudo acima da camada e trabalhar dentro da obra.
-10. **📋 O meu plano** é o instrumento de planeamento (inspirado no trabalho de projeto do MEM): nome da obra, intenção, a quem vai ser mostrada, etapas do trabalho e reflexão sobre o que mudou entre o plano e a obra.
-11. **🗺️ Vistas** gera o plano de construção: vistas de cima/frente/trás/esquerda/direita (alinhadas com os botões do ViewCube) com numeração de quadrados, sombra por profundidade, lista de blocos necessários e folha imprimível para construir no Minecraft e comunicar à turma.
-12. **Usar no Minecraft** abre três caminhos: ficheiro `.mcstructure`, código MakeCode para o Code Builder (`blocks.place`/`blocks.fill`, comando de chat `construir`) e código para o Agente (constrói camada a camada, comando `agente`). Blocos sem equivalente no MakeCode (lama, casca, mármore, tijolo escuro) são trocados por aproximações e assinalados no código.
+- **Sem Internet** — abre o ficheiro gerado `dist/Cubinhos-3D.html` num navegador com WebGL 2. Podes copiar só esse ficheiro para os computadores dos alunos. Para o gerar a partir do código, usa `npm ci` e `npm run offline`.
+- **Como site** — executa `npm start` (precisa de Python 3) e abre `http://localhost:8000`. Também podes servir o repositório como site estático. O site não precisa de CDNs, contas ou servidor de dados. A versão com módulos em `index.html` precisa de HTTP.
+- **Num computador partilhado** — a gravação automática substitui a obra atual. Antes de trocar de modelo, abre o menu com o nome da obra e escolhe **Guardar uma cópia**. As cópias e os planos ficam no navegador, acessíveis a quem usar o mesmo perfil. Para mudar de computador, descarrega o ficheiro de blocos. O plano escrito fica de fora.
+
+## Primeira atividade a pares
+
+Para testar com um exemplo, imprime [A raposa](atividades/Raposa-A4.pdf). Os pares podem tentar reproduzir o mosaico e comparar com [a maquete](atividades/Raposa.mcstructure), que abre no menu da obra. Para criar um desenho da turma, segue estes passos.
+
+1. Em **Modelos → Desenhar em quadrículas**, cada par inventa uma mascote, um mosaico ou a inicial do seu grupo. Experimentem **Desenhar em espelho**, duas cores e uma espessura de um bloco.
+2. Escolham **No chão** e **Criar em 3D**. Antes de abrir o guia, cada aluno estima quantos blocos de cada cor vai precisar.
+3. Abram o **Guia Minecraft**. Um aluno lê as filas e marca as que já estão feitas, o outro coloca os blocos no Minecraft. A meio, troquem de papéis.
+4. Comparem com **Vistas e materiais**. No menu da obra, em **Nome e plano da obra**, expliquem o que mudaram e porquê.
+
+Para uma segunda ronda experimentem **Desafios → Bosque mágico** com os carimbos ou construam uma torre de 12 blocos com **Formas**. O progresso dos desafios acompanha os blocos da obra durante a sessão.
+
+## Construção rápida
+
+- **Construir, Apagar, Pintar, Encher** — teclas `1` a `4`. Clica ou arrasta numa face. Encher muda uma zona ligada do mesmo material na mesma camada. Se começares no chão vazio, podes preencher os 1024 quadrados.
+- **Formas** (`5`) — arrasta para fazer uma linha, um retângulo, paredes ocas ou um círculo. Aumenta a altura para obter um volume. Esc cancela antes de largar.
+- **Carimbos** (`6`) — coloca uma árvore, casa, arco ou outra peça com um clique. R roda o carimbo. Também podes desenhar o teu em 13 × 13 quadrados. Os carimbos personalizados ficam disponíveis durante a sessão. Os blocos já colocados ficam na obra.
+- **Espelho** — repete o gesto do outro lado do eixo central do mundo. **Camadas** permite construir no ar, esconder pisos superiores e copiar blocos para espaços livres na camada seguinte.
+- **Todos** ou `E` abre o inventário pesquisável de 64 materiais. Alt + clique copia um material da obra.
+- **Câmara** — botão direito e arrastar para rodar, roda do rato para aproximar ou afastar, Shift + botão direito para deslocar. Em ecrãs táteis, usa o botão de órbita e os botões de zoom. Espaço ou o botão de enquadrar volta à obra.
+- **Desfazer e refazer** — Ctrl+Z e Ctrl+Shift+Z. Cada gesto conta como uma ação, incluindo colocar carimbos e trocar de modelo. O histórico é temporário.
+- **Jogar** — voo livre com rato e WASD, Espaço para subir, Shift para descer, esquerdo para partir e direito para colocar. E abre o inventário e Esc sai. Requer captura do rato.
+
+## Passar para o Minecraft
+
+No **Guia Minecraft**, marca o canto de trás à esquerda (A1). A frente fica em baixo. A origem mantém-se nas camadas seguintes, incluindo camadas vazias. Os números assinalam materiais, as letras identificam colunas e as filas avançam para ti. Cada camada mostra as quantidades e os intervalos de blocos iguais. Clica numa fila para a marcar. As marcas mantêm-se até editares a obra, reiniciares o guia ou recarregares a página.
+
+- **Imprimir camadas** gera a capa com a maquete, a lista de materiais e grelhas numeradas. É possível imprimir apenas as páginas que cabem a cada equipa.
+- **Vistas e materiais** dá cinco vistas exteriores e uma folha de apresentação com a reflexão do grupo.
+- **Ficheiro e código** oferece a estrutura recortada às dimensões da construção e dois programas para o MakeCode. Os comandos de chat são `construir` e `agente`. As substituições por materiais aproximados aparecem assinaladas.
+- O menu do nome da obra permite guardar a grelha inteira em `.mcstructure`. Nos dois casos escolhe uma área livre no jogo. O ar dentro da caixa também pode substituir blocos.
 
 ## Importar no Minecraft Education / Bedrock
 
@@ -29,26 +51,23 @@ Fluxo recomendado:
 4. Usa **Import** para escolher o ficheiro `.mcstructure` exportado.
 5. Confirma a caixa de limites e clica em **Load**.
 
-## Ficheiro único `.mcstructure`
+## Limites
 
-A interface só usa `.mcstructure` para guardar, abrir e exportar. O Cubinhos 3D também tenta abrir estruturas `.mcstructure` simples criadas fora da aplicação — esta importação é **best-effort**: importa blocos da paleta, respeita o limite 32×32×32, ignora entidades, baús, inventários, redstone e dados avançados.
+O Cubinhos 3D também tenta abrir estruturas `.mcstructure` simples criadas fora da aplicação — esta importação é **best-effort**: importa blocos da paleta, respeita o limite 32×32×32, ignora entidades, baús, inventários, redstone e dados avançados.
 
-## Escopo actual
+A grelha tem 32 × 32 × 32 blocos. As estruturas mais pequenas são centradas ao abrir. O editor não simula gravidade, colisões, redstone ou comportamento dos materiais no jogo. O modo de voo requer teclado e rato.
 
-Incluído:
-- editor 3D real (Three.js 0.164) com câmara orbital tipo Tinkercad;
-- ferramentas activas tipo Minecraft Education (clique único + drag-paint);
-- ViewCube + setas ⟲ ⟳ + 🏠 + caixa de limites tracejada + plataforma de chão azul-pastel;
-- texturas pixel-art 16×16 ao estilo Minecraft geradas por `tools/generate-atlases.mjs` (arte procedural original, com faces top/side/bottom em relva e troncos), renderizadas com `NearestFilter`;
-- paleta organizada por famílias, com 8 populares sempre visíveis e gaveta para todos;
-- guardar/abrir no browser e como `.mcstructure`.
+## Desenvolvimento
 
-Fora de escopo:
-- multiplayer, contas, base de dados;
-- inventário completo, redstone, entidades, mobs, NBT avançado;
-- física, gravidade e colisões no modo jogo (é voo livre, tipo espectador);
-- texturas Minecraft oficiais (problemas de copyright — usamos procedurais);
-- tablets/toque (próxima fase).
+```bash
+npm test
+npm start
+# Para gerar a edição autónoma, depois de instalar as dependências
+npm ci
+npm run offline
+```
+
+O motor Three.js 0.164, os tipos de letra Fredoka e Nunito e os ícones baseados em Lucide têm licenças em `assets/vendor`. As texturas são originais e geradas localmente.
 
 ## Adicionar blocos novos
 
@@ -66,17 +85,6 @@ Os PNGs são gerados por `node tools/generate-atlases.mjs` — não os edites à
 2. Em `src/blocks.js`, acrescenta uma entrada com o ID `minecraft:*` real, `name`, `color` (hex aproximado), `category`, `atlas` e `(col, row)`; blocos com faces diferentes por lado (tipo relva) usam `faces: { top, bottom, side }`.
 3. As coordenadas `col` e `row` são índices a partir de zero, com `(0, 0)` no canto superior-esquerdo do PNG.
 4. Se o atlas ficar cheio, aumenta `cols` ou `rows` em `src/atlas.js` e no gerador.
-
-A função pura `getAtlasTransform({cols, rows, col, row})` em `src/atlas.js` calcula `offset/repeat` para Three.js (com a inversão vertical UV).
-
-## Desenvolvimento
-
-```bash
-npm test
-npm start
-```
-
-Depois abre `http://localhost:8000`.
 
 ## Fontes técnicas
 

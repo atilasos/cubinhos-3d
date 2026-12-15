@@ -12,7 +12,7 @@ const STEPS = [
   { key: 'shared', label: 'Mostrei a minha obra' },
 ];
 
-export function createMemPlan({ host, onStatus }) {
+export function createMemPlan({ host, onStatus, onName }) {
   let state = load();
 
   host.classList.add('mc-dialog');
@@ -60,6 +60,7 @@ export function createMemPlan({ host, onStatus }) {
     input.addEventListener('input', () => {
       state[input.dataset.field] = input.value;
       save(state);
+      onName(state.name);
     });
   }
   for (const box of host.querySelectorAll('[data-step]')) {
@@ -98,14 +99,15 @@ export function createMemPlan({ host, onStatus }) {
   }
 
   // Limpa o plano (usado ao começar uma construção nova).
-  function reset() {
-    state = {};
+  function reset(next = {}) {
+    state = next;
+    onName(state.name);
     save(state);
-    for (const input of host.querySelectorAll('[data-field]')) input.value = '';
-    for (const box of host.querySelectorAll('[data-step]')) box.checked = false;
+    for (const input of host.querySelectorAll('[data-field]')) input.value = state[input.dataset.field] ?? '';
+    for (const box of host.querySelectorAll('[data-step]')) box.checked = !!state.steps?.[box.dataset.step];
   }
 
-  return { open, close, toggle, getMeta, reset };
+  return { open, close, toggle, getMeta, reset, snapshot: () => structuredClone(state) };
 }
 
 function load() {

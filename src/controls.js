@@ -1,191 +1,148 @@
 import * as THREE from 'three';
+import { contentBounds } from './views.js';
 
-const WORLD = 32;
-const PITCH_MIN = 0.15;            // não permitir olhar de baixo
-const PITCH_MAX = Math.PI / 2 - 0.05;
-const DIST_MIN = 12;
-const DIST_MAX = 90;
-const ROT_SPEED = 0.005;
-const ZOOM_SPEED = 0.12;
-const PAN_SPEED = 0.0018;          // multiplicado pela distância da câmara
-const TARGET_PADDING = 12;          // permite mover o foco até 12 unidades fora do mundo
-const PAN_KEY_STEP = 2;             // passo das teclas PageUp/Down
-
-export function createControls(camera, canvas) {
-  let enabled = true;   // desligado durante o modo jogo (primeira pessoa)
-  const target = new THREE.Vector3(WORLD / 2, WORLD / 2 - 4, WORLD / 2);
-  // Estado em coordenadas esféricas em torno de target
-  const state = {
-    yaw: -Math.PI / 4,       // orientação inicial (vista isométrica)
-    pitch: Math.PI / 5,
-    distance: 56,
-  };
-  apply();
-
-  let dragging = false;
-  let lastX = 0, lastY = 0;
-
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!enabled || e.button !== 2) return; // só botão direito
-    dragging = true;
-    lastX = e.clientX; lastY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-  });
-
-  canvas.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    lastX = e.clientX; lastY = e.clientY;
-    if (e.shiftKey) {
-      // Pan: desloca o ponto-alvo no plano da câmara
-      const speed = state.distance * PAN_SPEED;
-      const right = new THREE.Vector3();
-      const up = new THREE.Vector3();
-      camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
-      target.addScaledVector(right, -dx * speed);
-      target.addScaledVector(up, dy * speed);
-      clampTarget();
-    } else {
-      state.yaw -= dx * ROT_SPEED;
-      state.pitch = clamp(state.pitch - dy * ROT_SPEED, PITCH_MIN, PITCH_MAX);
-    }
-    apply();
-  });
-
-  canvas.addEventListener('pointerup', (e) => {
-    if (e.button !== 2) return;
-    dragging = false;
-  });
-
-  canvas.addEventListener('pointercancel', () => { dragging = false; });
-
-  canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    if (!enabled) return;
-    // Normalize deltaY to pixels regardless of deltaMode (line=16px, page=400px).
-    const px = e.deltaMode === 2 ? e.deltaY * 400
-             : e.deltaMode === 1 ? e.deltaY * 16
-             : e.deltaY;
-    // 0.001 ≈ 12% per ~120px notch (matches old behaviour for mouse wheels)
-    // and stays smooth for trackpad pixel deltas.
-    state.distance = clamp(state.distance * (1 + px * 0.001), DIST_MIN, DIST_MAX);
-    apply();
-  }, { passive: false });
-
-  function apply() {
-    const r = state.distance;
-    const cy = Math.cos(state.pitch);
-    camera.position.set(
-      target.x + r * cy * Math.sin(state.yaw),
-      target.y + r * Math.sin(state.pitch),
-      target.z + r * cy * Math.cos(state.yaw),
-    );
-    camera.lookAt(target);
-  }
-
-  function home() {
-    if (!enabled) return;
-    target.set(WORLD / 2, WORLD / 2 - 4, WORLD / 2);
-    state.yaw = -Math.PI / 4;
-    state.pitch = Math.PI / 5;
-    state.distance = 56;
-    apply();
-  }
-
-  function rotateBy(deltaYawRadians) {
-    if (!enabled) return;
-    state.yaw += deltaYawRadians;
-    apply();
-  }
-
-  function setView(yaw, pitch) {
-    if (!enabled) return;
-    state.yaw = yaw; state.pitch = pitch; apply();
-  }
-
-  function panTargetBy(dx, dy, dz) {
-    if (!enabled) return;
-    target.x += dx; target.y += dy; target.z += dz;
-    clampTarget();
-    apply();
-  }
-
-  function clampTarget() {
-    target.x = clamp(target.x, -TARGET_PADDING, WORLD + TARGET_PADDING);
-    target.y = clamp(target.y, -TARGET_PADDING, WORLD + TARGET_PADDING);
-    target.z = clamp(target.z, -TARGET_PADDING, WORLD + TARGET_PADDING);
-  }
-
-  function setEnabled(flag) {
-    enabled = flag;
-    if (!flag) dragging = false;
-    else apply();   // repõe a câmara orbital ao voltar do modo jogo
-  }
-
-  return { home, rotateBy, setView, panTargetBy, state, apply, setEnabled };
-}
-
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-
-const VIEWS = {
-  'front':  { yaw: 0,           pitch: 0.001 },
-  'back':   { yaw: Math.PI,     pitch: 0.001 },
-  'right':  { yaw: -Math.PI/2,  pitch: 0.001 },
-  'left':   { yaw: Math.PI/2,   pitch: 0.001 },
-  'top':    { yaw: -Math.PI/4,  pitch: PITCH_MAX },
-  'iso':    { yaw: -Math.PI/4,  pitch: Math.PI / 5 },
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+const top = Math.PI / 2 - 0.0001;
+const views = {
+  front: [0, 0.001],
+  back: [Math.PI, 0.001],
+  left: [Math.PI / 2, 0.001],
+  right: [-Math.PI / 2, 0.001],
+  top: [0, top],
 };
 
-export function attachViewCube(controls, container) {
-  const wrap = document.createElement('div');
-  wrap.className = 'viewcube';
-  wrap.innerHTML = `
-    <button data-view="top" aria-label="Vista de cima">CIMA</button>
-    <div class="viewcube-row">
-      <button data-view="left" aria-label="Vista da esquerda">ESQ</button>
-      <button data-view="front" aria-label="Vista da frente">FRENTE</button>
-      <button data-view="right" aria-label="Vista da direita">DIR</button>
-    </div>
-    <button data-view="back" aria-label="Vista de trás">ATRÁS</button>
-    <div class="viewcube-arrows">
-      <button data-rotate="-1" aria-label="Rodar 45° à esquerda">⟲</button>
-      <button data-rotate="1" aria-label="Rodar 45° à direita">⟳</button>
-    </div>
-    <button class="home" data-home aria-label="Vista inicial">🏠</button>
-  `;
-  container.appendChild(wrap);
-
-  wrap.addEventListener('click', (e) => {
-    const t = e.target.closest('button');
-    if (!t) return;
-    if (t.dataset.view) {
-      const v = VIEWS[t.dataset.view];
-      controls.setView(v.yaw, v.pitch);
-    } else if (t.dataset.rotate) {
-      controls.rotateBy(Number(t.dataset.rotate) * Math.PI / 4);
-    } else if (t.dataset.home !== undefined) {
-      controls.home();
-    }
+export function createControls(camera, canvas, model, invalidate) {
+  let enabled = true,
+    moving = false,
+    drag = null;
+  let yaw, pitch, distance;
+  const target = new THREE.Vector3();
+  function apply() {
+    if (!enabled) return;
+    camera.position.setFromSphericalCoords(distance, Math.PI / 2 - pitch, yaw).add(target);
+    camera.lookAt(target);
+    const shift = innerWidth <= 700 && innerHeight > 570 ? 20 : 0;
+    camera.setViewOffset(
+      canvas.clientWidth,
+      canvas.clientHeight,
+      shift,
+      0,
+      canvas.clientWidth,
+      canvas.clientHeight,
+    );
+    camera.updateMatrixWorld();
+    invalidate();
+  }
+  function home() {
+    if (!enabled) return;
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    const bounds = contentBounds(model);
+    const { min, max } = bounds ?? { min: { x: 0, y: 0, z: 0 }, max: { x: 31, y: 0, z: 31 } };
+    target.set((min.x + max.x + 1) / 2, 0, (min.z + max.z + 1) / 2);
+    // Nas torres o centro visual é mais alto do que nas ilhas largas.
+    const tall = max.y - min.y + 1;
+    target.y = min.y + tall * clamp(0.53 - (0.35 * Math.max(max.x - min.x, max.z - min.z)) / tall, 0.28, 0.5);
+    yaw = 0.59;
+    pitch = bounds ? 0.48 : 0.83;
+    const width = (max.x - min.x + 1) * 0.84 + (max.z - min.z + 1) * 0.56;
+    const height = width * Math.sin(pitch) + (max.y - min.y + 1) * Math.cos(pitch);
+    distance = Math.max(
+      19,
+      (width * (innerWidth <= 700 ? 2.5 : 2.65)) / camera.aspect,
+      height * (bounds ? 2.28 : 3.1),
+    );
+    // Garante que também cabem as extremidades de obras altas ou assimétricas.
+    distance = Math.max(distance, tall * 2.85);
+    apply();
+  }
+  home();
+  const zoom = (scale) => {
+    distance = clamp(distance * scale, 5, 320);
+    apply();
+  };
+  const pan = (dx, dy) => {
+    const speed = (distance * 0.51) / canvas.clientHeight;
+    const right = new THREE.Vector3(),
+      up = new THREE.Vector3();
+    camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
+    target
+      .addScaledVector(right, -dx * speed)
+      .addScaledVector(up, dy * speed)
+      .clampScalar(-12, 44);
+  };
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!enabled || !(e.button === 2 || e.button === 1 || moving) || !e.isPrimary) return;
+    drag = e;
+    canvas.setPointerCapture(e.pointerId);
   });
-
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.clientX,
+      dy = e.clientY - drag.clientY;
+    if (e.shiftKey || e.buttons === 4) pan(dx, dy);
+    else {
+      yaw -= dx * 0.008;
+      pitch = clamp(pitch + dy * 0.008, 0.06, top);
+    }
+    drag = e;
+    apply();
+  });
+  canvas.addEventListener('lostpointercapture', () => {
+    drag = null;
+  });
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      if (enabled) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 0.025 : 0.0013), -0.4, 0.4)));
+    },
+    { passive: false },
+  );
   window.addEventListener('keydown', (e) => {
-    if (isTypingTarget(e.target)) return;
+    if (
+      !enabled ||
+      e.target.closest('input,textarea,select,button') ||
+      document.querySelector('.mc-dialog:not(.hidden)')
+    )
+      return;
     if (e.code === 'Space') {
       e.preventDefault();
-      controls.home();
-    } else if (e.code === 'PageUp') {
-      e.preventDefault();
-      controls.panTargetBy(0, PAN_KEY_STEP, 0);
-    } else if (e.code === 'PageDown') {
-      e.preventDefault();
-      controls.panTargetBy(0, -PAN_KEY_STEP, 0);
+      home();
+    }
+    if (['PageUp', 'PageDown'].includes(e.code)) {
+      target.y = clamp(target.y + (e.code === 'PageUp' ? 2 : -2), 0, 32);
+      apply();
     }
   });
+  return {
+    home,
+    zoom,
+    setView(name) {
+      [yaw, pitch] = views[name];
+      apply();
+    },
+    setMoving(flag) {
+      moving = flag;
+      canvas.classList.toggle('moving', flag);
+    },
+    isMoving: () => moving || !!drag,
+    setEnabled(flag) {
+      enabled = flag;
+      drag = null;
+      if (!flag) camera.clearViewOffset();
+      camera.fov = flag ? 28 : 70;
+      camera.updateProjectionMatrix();
+      apply();
+    },
+  };
 }
 
-function isTypingTarget(el) {
-  return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+export function attachViewCube(controls, container) {
+  container.querySelector('[data-home]').onclick = controls.home;
+  container.querySelector('[data-in]').onclick = () => controls.zoom(0.8);
+  container.querySelector('[data-out]').onclick = () => controls.zoom(1.25);
+  container
+    .querySelectorAll('[data-view]')
+    .forEach((btn) => (btn.onclick = () => controls.setView(btn.dataset.view)));
 }

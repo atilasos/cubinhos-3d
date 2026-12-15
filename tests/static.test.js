@@ -16,9 +16,9 @@ test('Three.js importmap is pinned at 0.164.0', async () => {
   assert.match(html, /three@0\.164\.0/);
 });
 
-test('Fredoka Google Font link is present', async () => {
+test('Fredoka is preloaded locally', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /Fredoka/);
+  assert.ok(html.includes('assets/vendor/fredoka.woff2'));
 });
 
 test('canvas with id "canvas3d" is present', async () => {
@@ -108,9 +108,8 @@ test('app.js wires pointermove, pointerdown, pointerup on the canvas', async () 
   assert.match(src, /addEventListener\('pointerup'/);
 });
 
-test('app.js imports exportMcStructure, importMcStructure, downloadMcStructure from mcstructure', async () => {
+test('app.js imports importMcStructure, downloadMcStructure from mcstructure', async () => {
   const src = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(src, /exportMcStructure/);
   assert.match(src, /importMcStructure/);
   assert.match(src, /downloadMcStructure/);
   assert.match(src, /mcstructure/);
@@ -157,9 +156,15 @@ test('app.js liga o modo jogo e o controlo de camadas', async () => {
   assert.match(src, /createLayerPlane/);
 });
 
-test('Pixelify Sans (display Minecraft) está no link de fonts', async () => {
+test('o editor não depende de CDN para carregar módulos e tipos de letra', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /Pixelify\+Sans/);
+  assert.doesNotMatch(html, /https?:/);
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  for (const font of ['fredoka', 'nunito']) {
+    assert.ok(css.includes('assets/vendor/'+font+'.woff2'));
+    assert.ok((await stat(new URL('../assets/vendor/'+font+'.woff2', import.meta.url))).isFile());
+  }
+  assert.ok((await stat(new URL('../assets/vendor/three@0.164.0.js',import.meta.url))).isFile());
 });
 
 // ── README.md ────────────────────────────────────────────────────────────────

@@ -4,72 +4,94 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cubinhos 3D — Construtor Voxel para Minecraft Education</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.164.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.164.0/examples/jsm/"
-      }
-    }
-  </script>
+  <link rel="icon" href="./assets/logo.svg">
+  <link rel="preload" href="./assets/vendor/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="importmap">{"imports":{"three":"./assets/vendor/three@0.164.0.js"}}</script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">🧱</span>
-      <span class="brand-name">Cubinhos 3D</span>
+    <div class="brand" aria-label="Cubinhos 3D"><img src="./assets/logo.svg" alt="">Cubinhos <b>3D</b></div>
+    <div class="project">
+      <button id="projectMenu" data-popup="files"><span id="projectName">A minha obra</span><i data-icon="chevron-down"></i></button>
+      <nav id="files" class="popup hidden">
+        <button id="newProject"><i data-icon="folder-plus"></i>Nova construção</button>
+        <button id="planBtn"><i data-icon="pencil-ruler"></i>Nome e plano da obra</button>
+        <button id="viewsBtn"><i data-icon="eye"></i>Vistas e materiais</button>
+        <hr>
+        <button id="saveLocal"><i data-icon="save"></i>Guardar uma cópia</button>
+        <button id="loadLocal"><i data-icon="folder-open"></i>Abrir cópia</button>
+        <button id="openFile"><i data-icon="files"></i>Abrir .mcstructure</button>
+        <input hidden id="openProject" type="file" accept=".mcstructure,application/octet-stream">
+        <button id="downloadProject"><i data-icon="download"></i>Descarregar .mcstructure</button>
+      </nav>
     </div>
-    <div class="topbar-actions">
-      <button id="modeBtn" type="button" aria-pressed="false">🎮 Entrar no mundo</button>
-      <button id="newProject" type="button">Nova construção</button>
-      <button id="loadLocal" type="button">Abrir</button>
-      <button id="saveLocal" type="button">Guardar</button>
-      <label class="file-button">Abrir .mcstructure
-        <input id="openProject" type="file" accept=".mcstructure,application/octet-stream">
-      </label>
-      <button id="downloadProject" type="button">Descarregar .mcstructure</button>
-      <button id="planBtn" type="button">📋 O meu plano</button>
-      <button id="viewsBtn" type="button">🗺️ Vistas</button>
-      <button id="exportStructure" class="primary" type="button">Usar no Minecraft</button>
+    <div class="actions">
+      <button id="models" aria-label="Modelos"><i data-icon="shapes"></i><span>Modelos</span></button>
+      <button id="quests" aria-label="Desafios"><i data-icon="trophy"></i><span>Desafios</span></button>
+      <button id="modeBtn" aria-pressed="false" aria-label="Jogar"><i data-icon="play"></i><span>Jogar</span></button>
+      <button id="exportStructure" class="green"><i data-icon="book-open"></i><span>Guia Minecraft</span><i data-icon="chevron-right"></i></button>
     </div>
   </header>
 
-  <div class="workspace">
-    <aside class="left-rail" aria-label="Ferramentas">
-      <button class="tool active" data-tool="build" aria-label="Construir (1)" title="Construir (1)">🧱</button>
-      <button class="tool" data-tool="erase" aria-label="Apagar (2)" title="Apagar (2)">🧽</button>
-      <button class="tool" data-tool="paint" aria-label="Pintar (3)" title="Pintar (3)">💧</button>
-      <button class="tool" data-tool="fill"  aria-label="Encher camada (4)" title="Encher camada (4)">🪣</button>
-      <div class="rail-divider"></div>
-      <button class="tool" id="undoBtn" aria-label="Desfazer (Ctrl+Z)" title="Desfazer">↶</button>
-      <button class="tool" id="redoBtn" aria-label="Refazer (Ctrl+Shift+Z)" title="Refazer">↷</button>
-    </aside>
-
-    <main class="canvas-host">
-      <canvas id="canvas3d" aria-label="Cena 3D de construção"></canvas>
-      <div id="viewcubeHost"></div>
-      <div id="layerHost" aria-label="Camadas"></div>
-      <div id="crosshair" class="crosshair hidden" aria-hidden="true"></div>
-      <div id="fpHint" class="fp-hint hidden">Esquerdo parte · Direito põe · E blocos · WASD mover · Espaço/Shift subir/descer · Esc sair</div>
-      <div class="palette-drawer" id="paletteDrawer" data-state="open">
-        <button class="palette-toggle" id="paletteToggle" aria-label="Mostrar/esconder paleta">▾</button>
-        <div class="palette-strip" id="paletteStrip" role="list"></div>
-        <button class="palette-more" id="paletteMore" aria-label="Mostrar todos os blocos">▾ mais</button>
+  <main class="workspace">
+    <canvas id="canvas3d" aria-label="Cena 3D de construção"></canvas>
+    <div class="corner left">
+      <div class="panel row">
+        <button id="undoBtn" title="Desfazer (Ctrl+Z)"><i data-icon="undo-2"></i></button>
+        <button id="redoBtn" title="Refazer (Ctrl+Shift+Z)"><i data-icon="redo-2"></i></button>
       </div>
-      <div class="palette-full hidden" id="paletteFull" role="dialog" aria-label="Todos os blocos"></div>
-    </main>
-  </div>
-
+      <button id="count" title="Ver vistas e materiais"><i data-icon="box"></i><span></span></button>
+    </div>
+    <div class="corner right">
+      <button id="sound" class="panel" title="Som" aria-pressed="true"><i data-icon="volume-2"></i></button>
+      <button id="help" class="panel" title="Ajuda"><i data-icon="circle-help"></i></button>
+    </div>
+    <button id="quest" hidden class="panel"></button>
+    <aside class="left-rail panel" aria-label="Ferramentas">
+      <button class="tool active" data-tool="build" title="Construir (1)"><i data-icon="build"></i>Construir</button>
+      <button class="tool" data-tool="erase" title="Apagar (2)"><i data-icon="erase"></i>Apagar</button>
+      <button class="tool" data-tool="paint" title="Pintar (3)"><i data-icon="paint"></i>Pintar</button>
+      <button class="tool" data-tool="fill" title="Encher (4)"><i data-icon="fill"></i>Encher</button>
+      <hr>
+      <button class="tool" data-tool="shapes" title="Formas (5)"><i data-icon="shapes"></i>Formas</button>
+      <button class="tool" data-tool="stamp" title="Carimbos (6)"><i data-icon="stamp"></i>Carimbos</button>
+    </aside>
+    <section id="options" class="popup hidden"></section>
+    <div id="viewcubeHost">
+      <div class="panel column">
+        <button data-in title="Aproximar"><i data-icon="plus"></i></button>
+        <button data-out title="Afastar"><i data-icon="minus"></i></button>
+        <hr>
+        <button data-home title="Enquadrar a obra (Espaço)"><i data-icon="maximize"></i></button>
+        <button id="orbit" title="Arrastar para rodar" aria-pressed="false"><i data-icon="orbit"></i></button>
+      </div>
+      <button class="panel" data-popup="angles" title="Vistas da câmara"><i data-icon="box"></i>Vistas</button>
+      <div class="popup hidden" id="angles">
+        <button data-view="top">Cima</button><button data-view="front">Frente</button>
+        <button data-view="back">Trás</button><button data-view="left">Esquerda</button>
+        <button data-view="right">Direita</button>
+      </div>
+      <div id="layerHost" aria-label="Camadas"></div>
+      <button class="panel" id="mirror" title="Espelhar da esquerda para a direita" aria-pressed="false"><i data-icon="flip-horizontal-2"></i>Espelho</button>
+    </div>
+    <div id="crosshair" class="crosshair hidden" aria-hidden="true"></div>
+    <div id="fpHint" class="hidden">Esquerdo parte · Direito põe · E blocos · WASD mover · Espaço/Shift subir/descer · Esc sair</div>
+    <div id="paletteDrawer" class="panel">
+      <div id="paletteStrip"></div>
+      <button id="paletteMore"><i data-icon="grid-2x2"></i>Todos</button>
+      <button id="paletteToggle" title="Mostrar ou esconder paleta"><i data-icon="chevron-down"></i></button>
+    </div>
+    <div class="tips"><span><i data-icon="mouse-pointer-2"></i><span id="hint">Clica ou arrasta para construir</span></span><span><i data-icon="mouse"></i>Botão direito para rodar</span><span><i data-icon="orbit"></i>Roda para zoom</span></div>
+  </main>
+  <div id="shade"></div>
+  <div id="paletteFull" class="mc-dialog hidden" role="dialog" aria-label="Todos os blocos"></div>
   <div id="planPanel" class="hidden" role="dialog" aria-label="O meu plano"></div>
   <div id="viewsPanel" class="hidden" role="dialog" aria-label="Plano de construção"></div>
   <div id="exportPanel" class="hidden" role="dialog" aria-label="Usar no Minecraft"></div>
-
-  <p id="status" class="status" role="status" aria-live="polite"></p>
-
+  <div id="dialog" class="mc-dialog hidden" role="dialog" aria-labelledby="dialogTitle"></div>
+  <div id="guide" class="mc-dialog hidden" role="dialog" aria-label="Guia Minecraft"></div>
+  <p id="status" role="status" aria-live="polite"></p>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>

@@ -95,5 +95,11 @@ export function createTools(model, onChange = () => {}) {
     }
   }
 
-  return { setTool, getTool, setBlock, getBlock, applyAt, startStroke, endStroke };
+  function applyCells(cells) {
+    const changes = [];
+    for (const [x,y,z,id] of cells) commitChange(x,y,z,id ?? activeBlock,changes);
+    if (changes.length) onChange(changes);
+  }
+
+  return { applyCells, setTool, getTool, setBlock, getBlock, applyAt, startStroke, endStroke };
 }

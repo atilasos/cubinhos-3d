@@ -6,14 +6,15 @@ export function createLayerControl({ host, getSizeY, onChange }) {
   const state = { active: false, y: 0, cut: false };
 
   host.innerHTML = `
-    <button type="button" class="layer-main" data-toggle aria-pressed="false"
-      title="Trabalhar por camadas">📐 Camadas</button>
-    <div class="layer-tools" hidden>
+    <button type="button" class="layer-main panel" data-toggle aria-pressed="false"
+      title="Trabalhar por camadas"><i data-icon="layers"></i>Camadas</button>
+    <div class="layer-tools panel" hidden>
       <button type="button" data-up aria-label="Subir camada">▲</button>
       <span class="layer-num" data-num aria-live="polite">1</span>
       <button type="button" data-down aria-label="Descer camada">▼</button>
       <button type="button" class="layer-cut" data-cut aria-pressed="false"
-        title="Esconder os blocos acima desta camada">👁 Só até aqui</button>
+        title="Esconder os blocos acima desta camada">Só até aqui</button>
+      <button data-copy-layer>Copiar para cima</button>
     </div>
   `;
 
@@ -65,5 +66,9 @@ export function createLayerControl({ host, getSizeY, onChange }) {
 
   function getState() { return { ...state }; }
 
-  return { rayOpts, maxY, getState };
+  function set(y, active=true, cut=true) {
+    Object.assign(state,{y, active, cut});
+    sync();
+  }
+  return { rayOpts, maxY, getState, set };
 }

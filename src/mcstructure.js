@@ -1,4 +1,5 @@
 import { createModel, getVoxel, setVoxel } from './model.js';
+import { contentBounds } from './views.js';
 import { NbtWriter, parseNbt } from './nbt.js';
 
 const AIR = 'minecraft:air';
@@ -24,6 +25,19 @@ export function buildPalette(model) {
     }
   }
   return palette;
+}
+
+// O ficheiro para o jogo usa a mesma origem que o guia e o MakeCode.
+// O menu da obra continua a permitir guardar a grelha inteira.
+export function cropToBuild(model) {
+  const bounds = contentBounds(model);
+  if (!bounds) return null;
+  const {min,max} = bounds;
+  const result = createModel({x:max.x-min.x+1, y:max.y-min.y+1, z:max.z-min.z+1});
+  for (let x=min.x;x<=max.x;x++) for (let y=min.y;y<=max.y;y++) for (let z=min.z;z<=max.z;z++) {
+    setVoxel(result,x-min.x,y-min.y,z-min.z,getVoxel(model,x,y,z));
+  }
+  return result;
 }
 
 export function exportMcStructure(model) {
@@ -178,5 +192,5 @@ export function downloadMcStructure(model, filename = 'cubinhos-3d.mcstructure')
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }

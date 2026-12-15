@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" preserveAspectRatio="none">
+<defs>
+ <g id="cloud">
+  <path fill="#c6edff" d="M0 64h36V43h41V12h88v23h58v22h37v25h-53v14H41V84H0Z"/>
+  <path fill="#fff" d="M0 56h36V34h41V5h88v23h58v22h37v17h-57v12H42V69H0Z"/>
+  <path fill="#ebfaff" d="M42 69h72V56h56V42h53v8h37v17h-57v12H42Z"/>
+ </g>
+ <g id="bird" fill="none" stroke="#428ac6" stroke-width="5"><path d="M0 0h8v5h6v5h4V5h6V0h8"/></g>
+ <g id="tree"><path fill="#71c6cc" d="M0 12h10V0h14v12h10v22H21v12h-9V34H0Z"/><path fill="#93ddd2" d="M0 12h10V0h14v12h-8v13H0Z"/></g>
+</defs>
+<g opacity=".91">
+ <use href="#cloud" transform="translate(-60 100) scale(1.13)"/>
+ <use href="#cloud" transform="translate(360 80) scale(.51)"/>
+ <use href="#cloud" transform="translate(1210 112) scale(.95)"/>
+ <use href="#cloud" transform="translate(1500 246) scale(.78)"/>
+ <use href="#cloud" transform="translate(185 302) scale(.56)"/>
+ <use href="#cloud" transform="translate(1100 302) scale(.4)"/>
+</g>
+<g opacity=".65">
+ <use href="#bird" transform="translate(305 210) scale(.79)"/>
+ <use href="#bird" transform="translate(354 187) scale(.53)"/>
+ <use href="#bird" transform="translate(1296 269) scale(.66)"/>
+ <use href="#bird" transform="translate(1342 248) scale(.87)"/>
+</g>
+<path fill="#c0ebfa" d="M0 395h70v48h40v42h49v58h50v-38h23v-35h70v61h51v59h75v34h92v-30h50v-62h31v-45h87v90h55v55h168v-54h60v-30h78v28h56v40h63v-90h36v-41h52v-44h41v-55h68v50h40v66h45v38h70V900H0Z"/>
+<path fill="#a6dff3" d="M0 522h116v75h95v-23h55v-43h54v-35h52v79h40v63h115v79h597v-80h85v-58h44v-49h89v58h74v-53h46v-44h80v-37h58v446H0Z"/>
+<g opacity=".62">
+ <use href="#tree" x="125" y="547"/><use href="#tree" x="80" y="542"/><use href="#tree" x="30" y="520"/>
+ <use href="#tree" x="1448" y="565"/><use href="#tree" x="1514" y="526"/><use href="#tree" x="1560" y="538"/>
+ <path fill="#79c5dc" d="M0 560h80v21h93v50h47v20h104v33h77v71h797v-50h67v-45h54v-25h95v-33h71v-34h115v332H0Z"/>
+ <path fill="#99dfc6" d="M0 560h80v21h93v16H80v-19H0Zm1414 42h71v-34h115v19h-115v32h-71Z"/>
+</g>
+<g opacity=".8">
+ <use href="#cloud" transform="translate(-105 653) scale(1.8)"/>
+ <use href="#cloud" transform="translate(1335 665) scale(1.4)"/>
+</g>
+</svg>

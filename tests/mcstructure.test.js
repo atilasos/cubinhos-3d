@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createModel, getVoxel, setVoxel } from '../src/model.js';
 import { NbtWriter, parseNbt } from '../src/nbt.js';
-import { exportMcStructure, importMcStructure, buildPalette, flattenIndexZYX } from '../src/mcstructure.js';
+import { cropToBuild, exportMcStructure, importMcStructure, buildPalette, flattenIndexZYX } from '../src/mcstructure.js';
 
 function asciiIncludes(bytes, text) {
   return Buffer.from(bytes).includes(Buffer.from(text, 'utf8'));
@@ -143,4 +143,16 @@ test('import rejects structures larger than the classroom limit', () => {
     size: { x: 33, y: 1, z: 1 },
     primary: new Array(33).fill(0),
   })), /suporta até 32/);
+});
+
+test('ficheiro para o jogo recorta o exterior e preserva o espaço entre blocos', () => {
+  const original=createModel();
+  assert.equal(cropToBuild(original),null);
+  setVoxel(original,4,8,7,'minecraft:stone');
+  setVoxel(original,6,9,10,'minecraft:gold_block');
+  const cropped=importMcStructure(exportMcStructure(cropToBuild(original))).model;
+  assert.deepEqual(cropped.size,{x:3,y:2,z:4});
+  assert.equal(getVoxel(cropped,0,0,0),'minecraft:stone');
+  assert.equal(getVoxel(cropped,1,0,0),'minecraft:air');
+  assert.equal(getVoxel(cropped,2,1,3),'minecraft:gold_block');
 });

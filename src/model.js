@@ -83,31 +83,36 @@ export function copyCells(model) {
 }
 
 export function createHistory(model, limit = 50) {
-  const undoStack = [copyCells(model)];
+  const undoStack = [{cells:copyCells(model)}];
   const redoStack = [];
   return {
-    commit(current) {
-      undoStack.push(copyCells(current));
+    canUndo: () => undoStack.length > 1,
+    canRedo: () => redoStack.length > 0,
+    commit(current, transition) {
+      undoStack.push({cells:copyCells(current),transition});
       if (undoStack.length > limit) undoStack.shift();
       redoStack.length = 0;
     },
-    undo(current) {
+    undo(current, restore) {
       if (undoStack.length <= 1) return false;
       redoStack.push(undoStack.pop());
-      current.cells = copyCells({ cells: undoStack.at(-1) });
+      current.cells = copyCells(undoStack.at(-1));
+      const change = redoStack.at(-1).transition;
+      if (change) restore?.(structuredClone(change.before));
       return true;
     },
-    redo(current) {
+    redo(current, restore) {
       if (redoStack.length === 0) return false;
       const next = redoStack.pop();
-      undoStack.push(next.slice());
-      current.cells = next.slice();
+      undoStack.push(next);
+      current.cells = copyCells(next);
+      if (next.transition) restore?.(structuredClone(next.transition.after));
       return true;
     },
     reset(current) {
       undoStack.length = 0;
       redoStack.length = 0;
-      undoStack.push(copyCells(current));
+      undoStack.push({cells:copyCells(current)});
     },
   };
 }
