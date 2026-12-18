@@ -33,10 +33,14 @@ export function placeStamp(piece, [x, y, z], turns) {
 }
 
 export function mirrorCells(cells, width) {
-  return cells.flatMap(([x, y, z, id]) => [
-    [x, y, z, id],
-    [width - 1 - x, y, z, id],
-  ]);
+  const unique = new Map();
+  for (const [x, y, z, id] of cells) {
+    for (const column of [x, width - 1 - x]) {
+      const key = `${column},${y},${z}`;
+      if (!unique.has(key)) unique.set(key, [column, y, z, id]);
+    }
+  }
+  return [...unique.values()];
 }
 
 export function inside(size, [x, y, z], maxY = Infinity) {

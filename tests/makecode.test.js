@@ -13,7 +13,8 @@ test('todos os blocos da paleta têm expressão MakeCode', () => {
   for (const block of paletteBlocks()) {
     const entry = makecodeExpr(block.id);
     assert.ok(entry?.expr, `sem mapeamento MakeCode: ${block.id}`);
-    assert.match(entry.expr, /^[A-Z][A-Z0-9_]*$/);
+    if (entry.byName) assert.equal(entry.expr,'blocks.blockByName("'+block.id.slice(10)+'")');
+    else assert.match(entry.expr, /^[A-Z][A-Z0-9_]*$/);
   }
 });
 

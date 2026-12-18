@@ -1,3 +1,4 @@
+import { boxesFor } from './block-shapes.js';
 import { BLOCK_BY_ID } from './blocks.js';
 import { ATLASES } from './atlas.js';
 
@@ -28,12 +29,16 @@ export function preview(cells, images, size = 300) {
   ctx.imageSmoothingEnabled = false;
   if (!cells.length) return canvas;
   const points = cells.map(([x, y, z, id]) => [0.88 * (x - z), 0.43 * (x + z) - y, x + y + z, id]);
-  const xs = points.map((p) => p[0]),
-    ys = points.map((p) => p[1]);
-  const minX = Math.min(...xs),
-    maxX = Math.max(...xs),
-    minY = Math.min(...ys),
-    maxY = Math.max(...ys);
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
   const unit = (size - 4) / Math.max(maxX - minX + 1.76, maxY - minY + 1.86);
   ctx.translate(size / 2 - ((minX + maxX) * unit) / 2, size / 2 - ((minY + maxY) * unit) / 2);
   ctx.scale(unit, unit);
@@ -52,9 +57,23 @@ export function preview(cells, images, size = 300) {
       ctx.fillRect(0, 0, 1, 1);
       ctx.restore();
     }
-    face(block, '#00123512', 0.88, 0.43, 0, 1, -0.88, -0.5);
-    face(block, '#09162e52', 0.88, -0.43, 0, 1, 0, -0.07);
-    face(block.faces?.top ?? block, '#fff2', 0.88, 0.43, -0.88, 0.43, 0, -0.93);
+    for (const [a, b, c, d, e, f] of boxesFor(block)) {
+      const w = d - a,
+        h = e - b,
+        depth = f - c;
+      face(block, '#00123512', 0.88 * w, 0.43 * w, 0, h, 0.88 * (a - f), 0.43 * (a + f) - e + 0.07);
+      face(block, '#09162e52', 0.88 * depth, -0.43 * depth, 0, h, 0.88 * (d - f), 0.43 * (d + f) - e + 0.07);
+      face(
+        block.faces?.top ?? block,
+        '#fff2',
+        0.88 * w,
+        0.43 * w,
+        -0.88 * depth,
+        0.43 * depth,
+        0.88 * (a - c),
+        0.43 * (a + c) - e + 0.07,
+      );
+    }
   }
   return canvas;
 }

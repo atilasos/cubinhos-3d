@@ -5,9 +5,9 @@ import { createControls, attachViewCube } from './controls.js';
 import { createGhost } from './ghost.js';
 import { castRay } from './raycaster.js';
 import { createTools } from './tools.js';
-import { createModel, createHistory, deserializeModel, serializeModel, getVoxel } from './model.js';
+import { createModel, createHistory, deserializeModel, loadCentered, getVoxel } from './model.js';
 import { cropToBuild, importMcStructure, downloadMcStructure } from './mcstructure.js';
-import { paletteBlocks, BLOCK_BY_ID } from './blocks.js';
+import { paletteBlocks, BLOCK_BY_ID, blockName, turnBlock } from './blocks.js';
 import { ATLASES } from './atlas.js';
 import { loadBlockAtlases } from './textures.js';
 import { createViewsPanel } from './plan-panel.js';
@@ -18,7 +18,7 @@ import { createLayerControl } from './layer-control.js';
 import { createFpControls } from './fp-controls.js';
 import { setupCopies } from './copies.js';
 import { createGuide } from './guide.js';
-import { templates, newDesign, stamps } from './designs.js';
+import { templates, newDesign, designModel, stamps } from './designs.js';
 import { inside, line, shape, mirrorCells, placeStamp } from './brush.js';
 import { pixelEditor } from './pixels.js';
 import { createQuests } from './quests.js';
@@ -29,7 +29,10 @@ const storageKey = 'cubinhos3d:project',
 const canvas = $('canvas3d');
 const model = createModel();
 const history = createHistory(model);
-const tools = createTools(model);
+let edits = [];
+const tools = createTools(model, (changes) => {
+  for (const change of changes) edits.push(change);
+});
 tools.setBlock('minecraft:grass_block');
 const play = createSounds();
 let ctx,
@@ -46,6 +49,7 @@ let tool = 'build',
   turns = 0,
   kind = 'walls',
   height = 3;
+let pointingAtFloor = false;
 let count = 0,
   stroke = null,
   pending = false;
@@ -67,11 +71,17 @@ init().catch((error) => {
 async function init() {
   const atlases = await loadBlockAtlases();
   images = Object.fromEntries(Object.keys(ATLASES).map((key) => [key, atlases[key].image]));
-  ctx = createScene(canvas);
+  ctx = createScene(canvas, model.size);
   meshes = createVoxelMeshes(ctx.scene, atlases);
   ghost = createGhost(ctx.scene);
-  controls = createControls(ctx.camera, canvas, model, ctx.invalidate);
+  controls = createControls(ctx.camera, canvas, model, ctx.invalidate, () => layer.rayOpts());
   attachViewCube(controls, $('viewcubeHost'));
+  ctx.addTick(() => {
+    const visible = !fp.isEnabled() && (controls.overview() || count < 25 || pointingAtFloor);
+    if (ctx.floor.visible === visible) return;
+    ctx.floor.visible = visible;
+    ctx.invalidate();
+  });
   const layerPlane = createLayerPlane(ctx.scene, model.size);
   layer = createLayerControl({
     host: $('layerHost'),
@@ -112,6 +122,11 @@ async function init() {
     if (pending) {
       meshes.rebuild(model, layer.maxY());
       pending = false;
+      edits = [];
+      ctx.invalidate();
+    } else if (edits.length) {
+      meshes.update(model, edits, layer.maxY());
+      edits = [];
       ctx.invalidate();
     }
   });
@@ -120,25 +135,25 @@ async function init() {
   });
 }
 
-function refresh() {
+function refresh(full = true) {
   ghost.hide();
-  pending = true;
+  pending ||= full;
   count = model.cells.reduce((n, id) => n + (id !== air), 0);
   $('count').querySelector('span').textContent = count + (count === 1 ? ' bloco' : ' blocos');
   $('undoBtn').disabled = !history.canUndo();
   $('redoBtn').disabled = !history.canRedo();
-  ctx.floor.visible = count < 25;
+  pointingAtFloor = false;
   ctx.invalidate();
 }
 function save() {
   try {
-    localStorage.setItem(storageKey, serializeModel(model));
+    localStorage.setItem(storageKey, history.snapshot());
   } catch {
     status('Sem espaço para guardar. Descarrega uma cópia no menu da obra.');
   }
 }
-function changed() {
-  refresh();
+function changed(full = true) {
+  refresh(full);
   save();
   guide.reset();
   quests.update(model);
@@ -146,7 +161,7 @@ function changed() {
 function commit() {
   if (!tools.endStroke().length) return;
   history.commit(model);
-  changed();
+  changed(false);
   play();
 }
 
@@ -167,25 +182,8 @@ function copyLayer() {
   status('Copiaste ' + cells.length + ' blocos para cima.');
 }
 
-// As importações pequenas ficam no centro do mesmo espaço de trabalho 32³.
 function loadModel(source) {
-  if (Object.values(source.size).some((d) => d > 32)) throw new Error('O limite é 32 blocos por eixo.');
-  const offsetX = Math.floor((32 - source.size.x) / 2),
-    offsetZ = Math.floor((32 - source.size.z) / 2);
-  const next = Array(model.cells.length).fill(air);
-  let dropped = 0;
-  source.cells.forEach((id, i) => {
-    if (id === air) return;
-    if (!BLOCK_BY_ID[id]?.atlas) {
-      dropped++;
-      return;
-    }
-    const x = Math.floor(i / (source.size.y * source.size.z)),
-      y = Math.floor(i / source.size.z) % source.size.y;
-    next[(x + offsetX) * 1024 + y * 32 + (i % source.size.z) + offsetZ] = id;
-  });
-  model.cells = next;
-  return dropped;
+  return loadCentered(model, source, (id) => Boolean(BLOCK_BY_ID[id]?.atlas));
 }
 
 function replace(source, meta) {
@@ -226,7 +224,9 @@ function setupFiles() {
     try {
       const { model: source, warnings } = importMcStructure(new Uint8Array(await file.arrayBuffer()));
       const removed = replace(source, { name: file.name.replace(/\.mcstructure$/i, '').slice(0, 60) });
-      status(removed ? 'Ignorei ' + removed + ' blocos desconhecidos.' : warnings[0] || 'Obra aberta!');
+      status(
+        removed ? 'Ignorei ' + removed + ' blocos desconhecidos.' : warnings.join(' ') || 'Obra aberta!',
+      );
     } catch (error) {
       status('Não consegui abrir o ficheiro. ' + error.message);
     }
@@ -342,8 +342,7 @@ function setupDialogs() {
       pixelEditor(
         dialog,
         (cells) => {
-          const source = createModel();
-          for (const [x, y, z, id] of cells) source.cells[(16 + x) * 1024 + y * 32 + 16 + z] = id;
+          const source = designModel(cells);
           replace(source, { name: 'Desenho em blocos' });
           play(true);
         },
@@ -367,7 +366,8 @@ function setupDialogs() {
       <p>Escolhe um bloco e arrasta. Alt + clique copia um material da obra. Com Formas fazes paredes inteiras. Com Carimbos plantas uma árvore de uma só vez. Liga Espelho para construir dos dois lados.</p>
       <p>Usa Camadas para trabalhar por dentro ou copiar um piso. Encher muda uma zona da mesma cor numa camada inteira.</p>
       <h3>3. Explora</h3>
-      <p>Arrasta com o botão direito para rodar ou liga o botão de órbita. Usa Shift + botão direito para deslocar. Espaço enquadra a obra. Ctrl+Z desfaz. E abre os blocos.</p>
+      <p>Arrasta com o botão direito para rodar ou liga o botão de órbita. Em Vistas, escolhe Terreno para ver os 64 × 64 quadrados. Aponta e usa a roda para aproximar. Usa Shift + botão direito para deslocar. Espaço enquadra a obra. Ctrl+Z desfaz. E abre os blocos.</p>
+      <p>Em Todos, usa Na obra para veres as peças que já usaste. R roda as escadas, F inverte as escadas e as lajes. Também podes usar os botões junto à paleta.</p>
       <h3>4. Constrói no Minecraft</h3>
       <p>Abre o Guia Minecraft para seguir as camadas, imprimir, descarregar o ficheiro ou copiar o código. Podes dividir as filas entre colegas.</p>`;
   };
@@ -387,71 +387,130 @@ function setupPalette() {
     'diamond_block',
   ];
   const full = $('paletteFull');
+  const catalogue = paletteBlocks();
   full.innerHTML = `<header class="dialog-header"><h2>Todos os blocos</h2><button class="dialog-close" aria-label="Fechar">${icon('x')}</button></header>
-    <div class="dialog-body"><input type="search" aria-label="Procurar blocos" placeholder="Procurar por nome, cor ou material…"><div id="results"></div></div>`;
+    <div class="block-filters">
+      <input type="search" aria-label="Procurar blocos" placeholder="Nome, cor ou ID do Minecraft…">
+      <select aria-label="Categoria dos blocos"><option value="">Todas as categorias</option></select>
+      <button type="button" aria-pressed="false" data-used>Na obra</button>
+    </div>
+    <div class="dialog-body"><div id="results"></div></div>
+    <footer class="dialog-actions between"><button data-prev aria-label="Página anterior">${icon('arrow-left')}</button>
+      <span aria-live="polite"></span><button data-next aria-label="Página seguinte">${icon('arrow-right')}</button></footer>`;
   full.querySelector('button').onclick = close;
-  const search = full.querySelector('input');
+  const search = full.querySelector('input'),
+    select = full.querySelector('select');
+  const used = full.querySelector('[data-used]'),
+    prev = full.querySelector('[data-prev]'),
+    next = full.querySelector('[data-next]');
+  for (const name of [...new Set(catalogue.map((b) => b.category))].sort((a, b) => a.localeCompare(b, 'pt')))
+    select.add(new Option(name, name));
   const clean = (s) =>
     s
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-  function swatch(id) {
+      .replace(/[\u0300-\u036f]/g, '')
+      .replaceAll('_', ' ');
+  const searchable = ({ name, category, id }) =>
+    clean(name + ' ' + category + ' ' + id + (id.endsWith('_concrete') ? ' betão' : ''));
+  function swatch(id, label = false) {
     const btn = document.createElement('button');
+    const block = BLOCK_BY_ID[id];
     btn.className = 'swatch';
     btn.dataset.id = id;
     btn.classList.toggle('active', id === tools.getBlock());
-    btn.title = BLOCK_BY_ID[id].name;
-    btn.setAttribute('aria-label', btn.title);
+    btn.title = block.name + ' · ' + block.id;
+    btn.setAttribute('aria-label', block.name);
     btn.append(preview([[0, 0, 0, id]], images, 96));
+    if (label) {
+      const caption = document.createElement('span');
+      caption.textContent = block.name;
+      btn.append(caption);
+    }
     btn.onclick = () => chooseBlock(id);
     return btn;
   }
+  const quick = popular.map((name) => 'minecraft:' + name);
   chooseBlock = (id) => {
-    const name = id.slice(10);
-    if (!popular.includes(name)) {
-      popular.pop();
-      popular.push(name);
+    if (!quick.includes(id)) {
+      quick[quick.length - 1] = id;
       strip();
     }
     tools.setBlock(id);
     document.querySelectorAll('.swatch').forEach((b) => b.classList.toggle('active', b.dataset.id === id));
     if (tool === 'erase' || tool === 'stamp' || controls.isMoving()) activate('build');
     close();
-    status(BLOCK_BY_ID[id].name);
+    const help = [blockName(id)];
+    $('rotateBlock').hidden = turnBlock(id) === id;
+    $('flipBlock').hidden = turnBlock(id, true) === id;
+    if (!$('rotateBlock').hidden) help.push('R para rodar');
+    if (!$('flipBlock').hidden) help.push('F para inverter');
+    const bar = $('paletteStrip');
+    const active = bar.querySelector('.active');
+    bar.scrollLeft = active.offsetLeft - bar.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
+    status(help.join(' · '));
   };
   function strip() {
-    $('paletteStrip').replaceChildren(...popular.map((name) => swatch('minecraft:' + name)));
+    $('paletteStrip').replaceChildren(...quick.map((id) => swatch(id)));
   }
   strip();
-  function filter() {
-    const groups = new Map();
-    $('results').replaceChildren();
-    for (const { id, name, category } of paletteBlocks()) {
-      if (
-        !clean(name + ' ' + category + ' ' + id + (id.endsWith('_concrete') ? ' betão' : '')).includes(
-          clean(search.value.trim()),
-        )
-      )
-        continue;
-      if (!groups.has(category)) {
-        const h = document.createElement('h3'),
-          grid = document.createElement('div');
-        h.textContent = category;
-        grid.className = 'grid';
-        groups.set(category, grid);
-        $('results').append(h, grid);
-      }
-      groups.get(category).append(swatch(id));
-    }
-    if (!groups.size) $('results').textContent = 'Não encontrei esse bloco. Experimenta outra cor.';
+  $('rotateBlock').onclick = () => chooseBlock(turnBlock(tools.getBlock()));
+  $('flipBlock').onclick = () => chooseBlock(turnBlock(tools.getBlock(), true));
+  const pageSize = 48;
+  let page = 0,
+    matches = [],
+    inUse = [];
+  function render() {
+    const start = page * pageSize,
+      end = Math.min(start + pageSize, matches.length);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const id of matches.slice(start, end)) grid.append(swatch(id, true));
+    $('results').replaceChildren(grid);
+    if (!matches.length)
+      $('results').textContent = 'Não encontrei esse bloco. Experimenta outra pesquisa ou categoria.';
+    full.querySelector('.dialog-body').scrollTop = 0;
+    prev.disabled = !page;
+    next.disabled = end === matches.length;
+    full.querySelector('footer span').textContent = matches.length
+      ? start + 1 + '–' + end + ' de ' + matches.length + ' blocos'
+      : '0 blocos';
   }
-  search.oninput = filter;
+  function filter() {
+    const terms = clean(search.value.trim()).split(/\s+/);
+    const source = used.ariaPressed === 'true' ? inUse : catalogue.map((b) => b.id);
+    matches = source.filter((key) => {
+      const block = BLOCK_BY_ID[key];
+      if (select.value && block.category !== select.value) return false;
+      const text = searchable(block);
+      return terms.every((t) => text.includes(t));
+    });
+    page = 0;
+    render();
+  }
+  prev.onclick = () => {
+    page--;
+    render();
+  };
+  next.onclick = () => {
+    page++;
+    render();
+  };
+  search.oninput = select.onchange = filter;
+  used.onclick = () => {
+    used.ariaPressed = String(used.ariaPressed !== 'true');
+    filter();
+  };
   $('paletteToggle').onclick = () => $('paletteDrawer').classList.toggle('closed');
   $('paletteMore').onclick = () => {
-    search.value = '';
+    status('');
+    inUse = [...new Set(model.cells)].filter((id) => id !== air);
+    used.disabled = !inUse.length;
+    used.ariaPressed = 'false';
+    search.value = select.value = '';
     filter();
     full.classList.remove('hidden');
+    if (matchMedia('(pointer:fine)').matches) search.focus();
   };
 }
 
@@ -591,6 +650,9 @@ function setupTools() {
       if (tool === 'stamp' && e.code === 'KeyR') {
         turns = (turns + 1) % 4;
         status('Carimbo rodado · ' + turns * 90 + '°');
+      } else if (tool !== 'stamp' && !e.ctrlKey && !e.metaKey && ['KeyR', 'KeyF'].includes(e.code)) {
+        const key = turnBlock(tools.getBlock(), e.code === 'KeyF');
+        if (key !== tools.getBlock()) chooseBlock(key);
       }
     }
   });
@@ -668,7 +730,7 @@ function setupInput() {
     return result.every(valid) ? result : [];
   }
   function clear() {
-    ctx.floor.visible = count < 25;
+    pointingAtFloor = false;
     ghost.hide();
     ctx.invalidate();
   }
@@ -680,7 +742,6 @@ function setupInput() {
         .filter((cell) => (tool === 'build' ? empty(cell) : !empty(cell)))
         .map(([x, y, z]) => [x, y, z, tool === 'erase' ? air : tools.getBlock()]),
     );
-    pending = true;
   }
   function drag() {
     const { axis, plane, from, last } = stroke;
@@ -716,7 +777,7 @@ function setupInput() {
     }
     const p = pos(hit);
     if (!p || !valid(p)) return clear();
-    ctx.floor.visible = count < 25 || hit.kind === 'floor';
+    pointingAtFloor = hit.kind === 'floor';
     ghost.show(pattern(p, p), tools.getBlock(), tool === 'erase');
     ctx.invalidate();
   });

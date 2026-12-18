@@ -14,7 +14,7 @@ export function createExportPanel({ host, model, onDownload, onStatus }) {
     <div class="dialog-body">
       <section class="export-route">
         <h3>1 · Com um ficheiro (Structure Block)</h3>
-        <p>O ficheiro inclui só a área da obra. Escolhe uma zona livre, pois o interior pode substituir blocos existentes. Pede ajuda para importar no Windows, se o botão Import estiver disponível.
+        <p>O ficheiro inclui a área da obra e conserva as orientações. Não inclui criaturas, textos de placas nem inventários. Escolhe uma zona livre, pois o interior pode substituir blocos existentes. Pede ajuda para importar no Windows, se o botão Import estiver disponível.
           No Minecraft escreve <code>/give @s structure_block</code>, muda o bloco
           para <strong>Load</strong>, escolhe o ficheiro em <strong>Import</strong> e carrega em <strong>Load</strong>.</p>
         <button type="button" class="route-action" data-download>💾 Descarregar .mcstructure</button>
@@ -95,7 +95,7 @@ export function createExportPanel({ host, model, onDownload, onStatus }) {
     copyBtn.disabled = false;
     const bits = [`${stats.placed} blocos`];
     if (stats.approx.length) {
-      bits.push(`${stats.approx.length} ${stats.approx.length === 1 ? 'bloco trocado' : 'blocos trocados'} por parecidos (${stats.approx.map((a) => blockName(a.id)).join(', ')})`);
+      bits.push('Confirma estes materiais na tua versão do jogo ('+stats.approx.slice(0,4).map(a=>blockName(a.id)).join(', ')+(stats.approx.length>4?'…':'')+'). Para manter as orientações e evitar substituições, usa o ficheiro.');
     }
     note.textContent = bits.join(' · ');
   }

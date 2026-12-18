@@ -3,7 +3,7 @@
 // constrói camada a camada). API verificada em minecraft.makecode.com/reference.
 
 import { contentBounds } from './views.js';
-import { blockName } from './blocks.js';
+import { blockName, BLOCK_BY_ID } from './blocks.js';
 
 // id minecraft → constante MakeCode. approx=true quando o bloco não existe no
 // MakeCode e usamos o mais parecido (confirmado contra as constantes internas).
@@ -54,7 +54,16 @@ const AIR = 'minecraft:air';
 const OFFSET = { x: 2, y: 0, z: 2 };   // afastamento do jogador, em pos() relativa
 
 export function makecodeExpr(blockId) {
-  return MAKECODE[blockId] ?? null;
+  const block = BLOCK_BY_ID[blockId];
+  if (!block?.atlas) return null;
+  const mapped = MAKECODE[block.id];
+  if (mapped && blockId === block.id) return mapped;
+  const name = block.id.replace(/^minecraft:/, '');
+  return {
+    expr: mapped?.expr ?? 'blocks.blockByName(' + JSON.stringify(name) + ')',
+    byName: !mapped,
+    approx: Boolean(mapped?.approx || blockId !== block.id || Object.keys(block.states).length),
+  };
 }
 
 function cellId(model, x, y, z) {
@@ -68,16 +77,18 @@ function collectApprox(model) {
   for (const id of model.cells) {
     if (!id || id === AIR || seen.has(id)) continue;
     seen.add(id);
-    const entry = MAKECODE[id];
+    const entry = makecodeExpr(id);
     if (!entry) unknown.push(id);
-    else if (entry.approx) approx.push({ id, expr: entry.expr });
+    else if (entry.approx || entry.byName) approx.push({ id, expr: entry.expr });
   }
   return { approx, unknown, distinct: seen.size };
 }
 
 function approxComment(approx) {
   if (!approx.length) return [];
-  const lines = ['// Nota: alguns blocos não existem no MakeCode e foram trocados por parecidos:'];
+  const lines = [
+    '// Nota: confirma estes blocos na tua versão. O código não define as orientações nem os estados:',
+  ];
   for (const { id, expr } of approx) {
     lines.push(`//   ${blockName(id)} → ${expr}`);
   }
@@ -100,10 +111,10 @@ export function generateBuilderCode(model, { chatCommand = 'construir' } = {}) {
       let x = min.x;
       while (x <= max.x) {
         const id = cellId(model, x, y, z);
-        if (!id || id === AIR || !MAKECODE[id]) { x += 1; continue; }
+        if (!id || id === AIR || !makecodeExpr(id)) { x += 1; continue; }
         let end = x;
         while (end + 1 <= max.x && cellId(model, end + 1, y, z) === id) end += 1;
-        const expr = MAKECODE[id].expr;
+        const expr = makecodeExpr(id).expr;
         const px = x - min.x + OFFSET.x;
         const py = y - min.y + OFFSET.y;
         const pz = z - min.z + OFFSET.z;
@@ -161,8 +172,8 @@ export function generateAgentCode(model, { chatCommand = 'agente' } = {}) {
       let row = '';
       for (let x = min.x; x <= max.x; x += 1) {
         const id = cellId(model, x, y, z);
-        if (!id || id === AIR || !MAKECODE[id]) { row += '.'; continue; }
-        const expr = MAKECODE[id].expr;
+        if (!id || id === AIR || !makecodeExpr(id)) { row += '.'; continue; }
+        const expr = makecodeExpr(id).expr;
         if (!letterByExpr.has(expr)) {
           if (letterByExpr.size >= LETTERS.length) {
             return { code: '', stats: { ...emptyStats(), error: 'too-many-blocks', approx, unknown } };

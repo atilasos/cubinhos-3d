@@ -41,7 +41,7 @@ export function castRay(model, ray, opts = {}) {
   }
 
   // Célula inicial presa aos limites: um raio que entra exatamente num plano
-  // de fronteira (ex.: z=32.0) faria floor() cair na célula 32, fora do mundo,
+  // de fronteira (ex.: z=64.0) faria floor() cair na célula 64, fora do mundo,
   // e devolvia null — era isto que tornava os cliques "pequenos" de certas vistas.
   const x0 = Math.max(0, Math.min(sx - 1, Math.floor(ox)));
   const y0 = Math.max(0, Math.min(sy - 1, Math.floor(oy)));

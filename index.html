@@ -68,6 +68,7 @@
       </div>
       <button class="panel" data-popup="angles" title="Vistas da câmara"><i data-icon="box"></i>Vistas</button>
       <div class="popup hidden" id="angles">
+        <button data-view="world">Terreno 64 × 64</button>
         <button data-view="top">Cima</button><button data-view="front">Frente</button>
         <button data-view="back">Trás</button><button data-view="left">Esquerda</button>
         <button data-view="right">Direita</button>
@@ -79,6 +80,8 @@
     <div id="fpHint" class="hidden">Esquerdo parte · Direito põe · E blocos · WASD mover · Espaço/Shift subir/descer · Esc sair</div>
     <div id="paletteDrawer" class="panel">
       <div id="paletteStrip"></div>
+      <button id="rotateBlock" title="Rodar o bloco (R)" hidden>Rodar</button>
+      <button id="flipBlock" title="Inverter o bloco (F)" hidden>Inverter</button>
       <button id="paletteMore"><i data-icon="grid-2x2"></i>Todos</button>
       <button id="paletteToggle" title="Mostrar ou esconder paleta"><i data-icon="chevron-down"></i></button>
     </div>
