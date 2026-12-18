@@ -1,3 +1,4 @@
+import { BLOCK_BY_ID } from './blocks.js';
 import { icon, $, celebrate, status } from './ui.js';
 
 const missions = [
@@ -6,7 +7,7 @@ const missions = [
     'Desenha um arco com 5 cores diferentes de betão.',
     'cores',
     5,
-    (cells) => new Set(cells.filter((id) => id.endsWith('_concrete'))).size,
+    (cells) => new Set(cells.map((key) => BLOCK_BY_ID[key].id).filter((id) => id.endsWith('_concrete'))).size,
   ],
   [
     'Até às nuvens',
@@ -35,9 +36,9 @@ const missions = [
       let trees = 0;
       for (let i = 0; i < cells.length; i++)
         if (
-          cells[i] === 'minecraft:oak_leaves' &&
+          BLOCK_BY_ID[cells[i]].id.endsWith('_leaves') &&
           Math.floor(i / z) % y >= 3 &&
-          [1, 2, 3].every((n) => cells[i - n * z].endsWith('_log'))
+          [1, 2, 3].every((n) => BLOCK_BY_ID[cells[i - n * z]].id.endsWith('_log'))
         )
           trees++;
       return trees;

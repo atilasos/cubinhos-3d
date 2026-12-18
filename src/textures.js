@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ATLASES } from './atlas.js';
 
-// Carrega os 3 atlas PNG uma vez. Cada textura fica com NearestFilter
+// Carrega os atlas PNG uma vez. Cada textura fica com NearestFilter
 // (pixel-art preservado), SRGBColorSpace e mipmaps para vistas distantes.
 export async function loadBlockAtlases(loader = new THREE.TextureLoader()) {
   const entries = await Promise.all(

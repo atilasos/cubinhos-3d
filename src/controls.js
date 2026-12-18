@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { castRay } from './raycaster.js';
 import { contentBounds } from './views.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
@@ -11,11 +12,11 @@ const views = {
   top: [0, top],
 };
 
-export function createControls(camera, canvas, model, invalidate) {
+export function createControls(camera, canvas, model, invalidate, rayOptions) {
   let enabled = true,
     moving = false,
     drag = null;
-  let yaw, pitch, distance;
+  let yaw, pitch, distance, overview;
   const target = new THREE.Vector3();
   function apply() {
     if (!enabled) return;
@@ -33,18 +34,31 @@ export function createControls(camera, canvas, model, invalidate) {
     camera.updateMatrixWorld();
     invalidate();
   }
-  function home() {
+  function home(entire = false) {
     if (!enabled) return;
+    overview = entire;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
-    const bounds = contentBounds(model);
-    const { min, max } = bounds ?? { min: { x: 0, y: 0, z: 0 }, max: { x: 31, y: 0, z: 31 } };
+    const bounds = entire ? null : contentBounds(model);
+    const { min, max } = bounds ?? {
+      min: { x: 0, y: 0, z: 0 },
+      max: { x: model.size.x - 1, y: 0, z: model.size.z - 1 },
+    };
     target.set((min.x + max.x + 1) / 2, 0, (min.z + max.z + 1) / 2);
     // Nas torres o centro visual é mais alto do que nas ilhas largas.
     const tall = max.y - min.y + 1;
     target.y = min.y + tall * clamp(0.53 - (0.35 * Math.max(max.x - min.x, max.z - min.z)) / tall, 0.28, 0.5);
     yaw = 0.59;
     pitch = bounds ? 0.48 : 0.83;
-    const width = (max.x - min.x + 1) * 0.84 + (max.z - min.z + 1) * 0.56;
+    const dx = max.x - min.x + 1,
+      dz = max.z - min.z + 1;
+    const width = dx * Math.cos(yaw) + dz * Math.sin(yaw);
+    // O canto mais próximo da base pode ficar por baixo da paleta
+    // em obras largas e baixas. Reservar espaço para a perspetiva.
+    const near = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / 2;
+    const below = target.y - min.y;
+    const down = near * Math.sin(pitch) + below * Math.cos(pitch);
+    const toward = near * Math.cos(pitch) - below * Math.sin(pitch);
+    const fitBase = toward + down / (0.78 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     const height = width * Math.sin(pitch) + (max.y - min.y + 1) * Math.cos(pitch);
     distance = Math.max(
       19,
@@ -52,12 +66,31 @@ export function createControls(camera, canvas, model, invalidate) {
       height * (bounds ? 2.28 : 3.1),
     );
     // Garante que também cabem as extremidades de obras altas ou assimétricas.
-    distance = Math.max(distance, tall * 2.85);
+    distance = Math.max(distance, tall * 2.85, fitBase);
     apply();
   }
   home();
-  const zoom = (scale) => {
-    distance = clamp(distance * scale, 5, 320);
+  const zoom = (scale, event) => {
+    const next = clamp(distance * scale, 5, 960);
+    if (event) {
+      // Mantém a célula apontada debaixo do rato mesmo nos cantos do terreno.
+      const rect = canvas.getBoundingClientRect();
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(
+        new THREE.Vector2(
+          (2 * (event.clientX - rect.left)) / rect.width - 1,
+          1 - (2 * (event.clientY - rect.top)) / rect.height,
+        ),
+        camera,
+      );
+      const { origin, direction } = ray.ray;
+      const hit = castRay(model, { origin: origin.toArray(), dir: direction.toArray() }, rayOptions());
+      if (hit)
+        target
+          .lerp(ray.ray.at(hit.distance, new THREE.Vector3()), 1 - next / distance)
+          .clampScalar(-12, model.size.x + 12);
+    }
+    distance = next;
     apply();
   };
   const pan = (dx, dy) => {
@@ -68,7 +101,7 @@ export function createControls(camera, canvas, model, invalidate) {
     target
       .addScaledVector(right, -dx * speed)
       .addScaledVector(up, dy * speed)
-      .clampScalar(-12, 44);
+      .clampScalar(-12, model.size.x + 12);
   };
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
@@ -95,7 +128,7 @@ export function createControls(camera, canvas, model, invalidate) {
     'wheel',
     (e) => {
       e.preventDefault();
-      if (enabled) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 0.025 : 0.0013), -0.4, 0.4)));
+      if (enabled) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 0.025 : 0.0013), -0.4, 0.4)), e);
     },
     { passive: false },
   );
@@ -111,7 +144,7 @@ export function createControls(camera, canvas, model, invalidate) {
       home();
     }
     if (['PageUp', 'PageDown'].includes(e.code)) {
-      target.y = clamp(target.y + (e.code === 'PageUp' ? 2 : -2), 0, 32);
+      target.y = clamp(target.y + (e.code === 'PageUp' ? 2 : -2), 0, model.size.y);
       apply();
     }
   });
@@ -119,6 +152,7 @@ export function createControls(camera, canvas, model, invalidate) {
     home,
     zoom,
     setView(name) {
+      if (name === 'world') return home(true);
       [yaw, pitch] = views[name];
       apply();
     },
@@ -126,6 +160,7 @@ export function createControls(camera, canvas, model, invalidate) {
       moving = flag;
       canvas.classList.toggle('moving', flag);
     },
+    overview: () => overview,
     isMoving: () => moving || !!drag,
     setEnabled(flag) {
       enabled = flag;
@@ -139,7 +174,7 @@ export function createControls(camera, canvas, model, invalidate) {
 }
 
 export function attachViewCube(controls, container) {
-  container.querySelector('[data-home]').onclick = controls.home;
+  container.querySelector('[data-home]').onclick = () => controls.home();
   container.querySelector('[data-in]').onclick = () => controls.zoom(0.8);
   container.querySelector('[data-out]').onclick = () => controls.zoom(1.25);
   container

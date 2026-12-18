@@ -1,7 +1,9 @@
-// Gera os 3 atlas pixel-art (células 16×16) ao estilo Minecraft.
+// Gera os atlas pixel-art (células 16×16) ao estilo Minecraft.
 // Arte procedural original — não são as texturas oficiais da Mojang.
 // Correr: node tools/generate-atlases.mjs   (escreve em assets/blocks/)
 
+import { paletteBlocks } from '../src/blocks.js';
+import { ATLASES } from '../src/atlas.js';
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -377,7 +379,54 @@ const SPECIAL = {
 };
 
 // ── Geração ───────────────────────────────────────────────────────────────────
-for (const spec of [NATURAL, COLOR, SPECIAL]) {
+// Texturas simplificadas e determinísticas para o catálogo alargado.
+function paintBedrock(px,block) {
+  const k=block.id.slice(10), base=hex(block.color);
+  const light=shade(base,1.14),dark=shade(base,.78),outline=shade(base,.5);
+  const rect=(x,y,w,h,c)=>{
+    for(let i=x;i<x+w;i++) for(let j=y;j<y+h;j++) px.set(i,j,c);
+  };
+  if (k.includes('glass')) return glass(px,base);
+  if (/_log$|_wood$|_stem$|hyphae$/.test(k)) return bark(px,base);
+  if (/brick|stonebrick|cobblestone|^stone_stairs/.test(k)) {
+    const cobble=/cobblestone|^stone_stairs/.test(k);
+    const stone=k.startsWith('mossy')?hex('#83857e'):base;
+    bricks(px,stone,[shade(stone,.85),shade(stone,1.12)],shade(stone,.65),cobble?4:8,4);
+    if(k.startsWith('mossy')) for(let i=0;i<19;i++) rect(Math.floor(px.rnd()*16),Math.floor(px.rnd()*16),2,2,px.rnd()<.5?dark:base);
+    if(k.startsWith('cracked')) cracks(px,outline,6);
+    return;
+  }
+  if (/shelf|chest|planks|door|fence|sign|ladder|crafting|barrel|oak|spruce|birch|jungle|bamboo|cherry|mangrove|acacia|poplar/.test(k) && !/leaves|sapling/.test(k)) planks(px,base);
+  else speckle(px,base,[dark,light],.48);
+  if(k.includes('bookshelf')) {
+    const books=['#b64434','#e2a72b','#295086','#549056','#f0d7b4'].map(hex);
+    for(const y of [1,9]) {
+      rect(0,y,16,6,outline);
+      for(let x=1;x<15;x+=2) {
+        rect(x,y,2,6,books[Math.floor(px.rnd()*5)]);
+        rect(x,y+1,1,1,hex('#ffe7b0'));
+      }
+    }
+  } else if (k.endsWith('chest')) {
+    bevelFrame(px,base);rect(0,5,16,2,outline);rect(6,4,4,5,hex('#e2e5e6'));
+  } else if (/door|^crafting_table$/.test(k)) {
+    bevelFrame(px,base);
+    for(const x of [2,9]) for(const y of [2,9]) {rect(x,y,5,5,outline);rect(x+1,y+1,4,4,dark);}
+  } else if (/furnace|smoker|dispenser/.test(k)) {
+    bevelFrame(px,base);rect(3,3,10,3,outline);rect(3,9,10,5,hex('#34333c'));
+    if(k.startsWith('lit_')) rect(4,11,8,2,hex('#ffac46'));
+  } else if (k.endsWith('_ore')) {
+    const stone=hex(k.startsWith('deepslate')?'#434450':'#858587');
+    speckle(px,stone,[shade(stone,.82),shade(stone,1.1)],.65);
+    for(let i=0;i<10;i++) rect(Math.floor(px.rnd()*15),Math.floor(px.rnd()*15),2,2,base);
+  } else if (/torch$/.test(k)) {
+    rect(0,6,16,10,hex('#955231'));rect(0,0,16,3,hex('#fff49e'));
+  } else if (/^element_|block$|copper|piston|lantern|shulker/.test(k)) bevelFrame(px,base);
+}
+const BEDROCK = {...ATLASES.bedrock,file:'atlas-bedrock.png',
+  cells:Object.fromEntries(paletteBlocks().filter(b=>b.atlas==='bedrock').map(b=>[b.id,[b.col,b.row,px=>paintBedrock(px,b)]]))};
+
+for (const spec of [NATURAL, COLOR, SPECIAL, BEDROCK]) {
   const atlas = makeAtlas(spec.cols, spec.rows);
   for (const [name, [col, row, painter]] of Object.entries(spec.cells)) {
     painter(cellBrush(atlas, col, row, name));

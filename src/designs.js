@@ -218,8 +218,12 @@ export const templates = [
   ['Coração', heart],
 ];
 
-export function newDesign(index) {
+export function designModel(piece) {
   const model = createModel();
-  for (const [x, y, z, id] of templates[index][1]) setVoxel(model, 16 + x, y, 16 + z, id);
+  for (const [x, y, z, id] of piece) setVoxel(model, model.size.x / 2 + x, y, model.size.z / 2 + z, id);
   return model;
+}
+
+export function newDesign(index) {
+  return designModel(templates[index][1]);
 }

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createModel, getVoxel, setVoxel } from '../src/model.js';
-import { NbtWriter, parseNbt } from '../src/nbt.js';
+import { BLOCK_BY_ID } from '../src/blocks.js';
+import { NbtWriter, parseNbt, isByte } from '../src/nbt.js';
 import { cropToBuild, exportMcStructure, importMcStructure, buildPalette, flattenIndexZYX } from '../src/mcstructure.js';
 
 function asciiIncludes(bytes, text) {
@@ -87,7 +88,7 @@ test('flattenIndexZYX follows Bedrock z-fastest then y then x order', () => {
 });
 
 test('export writes little-endian size values for 32×32×32', () => {
-  const bytes = exportMcStructure(createModel());
+  const bytes = exportMcStructure(createModel({x:32,y:32,z:32}));
   const marker = Buffer.from('size', 'utf8');
   const markerIndex = Buffer.from(bytes).indexOf(marker);
   assert.ok(markerIndex > 0);
@@ -100,13 +101,13 @@ test('exported mcstructure imports back into an editable model', () => {
   const model = createModel();
   setVoxel(model, 0, 0, 0, 'minecraft:red_concrete');
   setVoxel(model, 4, 5, 6, 'minecraft:light_blue_wool');
-  setVoxel(model, 31, 31, 31, 'minecraft:diamond_block');
+  setVoxel(model, 63, 31, 63, 'minecraft:diamond_block');
   const result = importMcStructure(exportMcStructure(model));
   assert.deepEqual(result.model.size, model.size);
   assert.deepEqual(result.warnings, []);
   assert.equal(getVoxel(result.model, 0, 0, 0), 'minecraft:red_concrete');
   assert.equal(getVoxel(result.model, 4, 5, 6), 'minecraft:light_blue_wool');
-  assert.equal(getVoxel(result.model, 31, 31, 31), 'minecraft:diamond_block');
+  assert.equal(getVoxel(result.model, 63, 31, 63), 'minecraft:diamond_block');
 });
 
 test('simple external mcstructure imports palette names in ZYX order', () => {
@@ -116,17 +117,20 @@ test('simple external mcstructure imports palette names in ZYX order', () => {
   }));
   assert.deepEqual(result.model.size, { x: 2, y: 1, z: 2 });
   assert.equal(getVoxel(result.model, 0, 0, 0), 'minecraft:yellow_concrete');
-  assert.equal(getVoxel(result.model, 0, 0, 1), 'minecraft:blue_stained_glass');
+  assert.equal(BLOCK_BY_ID[getVoxel(result.model, 0, 0, 1)].id, 'minecraft:blue_stained_glass');
   assert.equal(getVoxel(result.model, 1, 0, 0), 'minecraft:air');
   assert.equal(getVoxel(result.model, 1, 0, 1), 'minecraft:yellow_concrete');
 });
 
-test('external advanced data is ignored with friendly warnings', () => {
+test('preserva estados e avisa sobre entidades e dados avançados', () => {
   const result = importMcStructure(tinyExternalStructure({ entities: true, blockData: true, stateful: true }));
   assert.ok(result.warnings.some((warning) => /entidades/i.test(warning)));
   assert.ok(result.warnings.some((warning) => /dados avançados/i.test(warning)));
-  assert.ok(result.warnings.some((warning) => /Estados avançados/i.test(warning)));
-  assert.equal(getVoxel(result.model, 0, 0, 0), 'minecraft:blue_wool');
+  assert.equal(result.warnings.length,2);
+  const entry=parseNbt(exportMcStructure(result.model)).structure.palette.default.block_palette[1];
+  assert.equal(entry.name, 'minecraft:blue_wool');
+  assert.equal(entry.states.open_bit,1);
+  assert.ok(isByte(entry.states,'open_bit'));
 });
 
 
@@ -140,8 +144,11 @@ test('invalid external palette indexes become air with a warning', () => {
 
 test('import rejects structures larger than the classroom limit', () => {
   assert.throws(() => importMcStructure(tinyExternalStructure({
-    size: { x: 33, y: 1, z: 1 },
-    primary: new Array(33).fill(0),
+    size: { x: 65, y: 1, z: 1 },
+    primary: new Array(65).fill(0),
+  })), /suporta até 64/);
+  assert.throws(() => importMcStructure(tinyExternalStructure({
+    size:{x:1, y:33, z:1}, primary:new Array(33).fill(0),
   })), /suporta até 32/);
 });
 

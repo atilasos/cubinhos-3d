@@ -15,6 +15,12 @@ const TAG = Object.freeze({
 });
 
 export { TAG };
+// Preserva a diferença entre 0/1 inteiros e booleanos NBT sem alterar o
+// resultado público de parseNbt nem adicionar propriedades vindas do ficheiro.
+const byteFields = new WeakMap();
+export function isByte(compound, key) {
+  return byteFields.get(compound)?.has(key) ?? false;
+}
 
 export class NbtWriter {
   constructor() {
@@ -215,38 +221,60 @@ export class NbtReader {
       const type = this.u8();
       if (type === TAG.End) return result;
       const name = this.string();
-      result[name] = this.payload(type);
+      if (type === TAG.Byte) {
+        if (!byteFields.has(result)) byteFields.set(result, new Set());
+        byteFields.get(result).add(name);
+      }
+      Object.defineProperty(result, name, {
+        value: this.payload(type),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
     }
   }
 
   payload(type) {
     switch (type) {
-      case TAG.Byte: return this.i8();
-      case TAG.Short: return this.i16();
-      case TAG.Int: return this.i32();
-      case TAG.Long: return this.i64();
-      case TAG.Float: return this.f32();
-      case TAG.Double: return this.f64();
-      case TAG.ByteArray: return this.arrayPayload(() => this.i8());
-      case TAG.String: return this.string();
-      case TAG.List: return this.listPayload();
-      case TAG.Compound: return this.compoundPayload();
-      case TAG.IntArray: return this.arrayPayload(() => this.i32());
-      case TAG.LongArray: return this.arrayPayload(() => this.i64());
-      default: throw new Error(`tipo NBT não suportado: ${type}`);
+      case TAG.Byte:
+        return this.i8();
+      case TAG.Short:
+        return this.i16();
+      case TAG.Int:
+        return this.i32();
+      case TAG.Long:
+        return this.i64();
+      case TAG.Float:
+        return this.f32();
+      case TAG.Double:
+        return this.f64();
+      case TAG.ByteArray:
+        return this.arrayPayload(() => this.i8());
+      case TAG.String:
+        return this.string();
+      case TAG.List:
+        return this.listPayload();
+      case TAG.Compound:
+        return this.compoundPayload();
+      case TAG.IntArray:
+        return this.arrayPayload(() => this.i32());
+      case TAG.LongArray:
+        return this.arrayPayload(() => this.i64());
+      default:
+        throw new Error(`tipo NBT não suportado: ${type}`);
     }
   }
 
   arrayPayload(readItem) {
     const length = this.i32();
-    if (length < 0) throw new Error('lista NBT inválida');
+    if (length < 0 || length > this.bytes.length - this.offset) throw new Error('lista NBT inválida');
     return Array.from({ length }, readItem);
   }
 
   listPayload() {
     const itemType = this.u8();
     const length = this.i32();
-    if (length < 0) throw new Error('lista NBT inválida');
+    if (length < 0 || length > this.bytes.length - this.offset) throw new Error('lista NBT inválida');
     if (itemType === TAG.End && length === 0) return [];
     return Array.from({ length }, () => this.payload(itemType));
   }

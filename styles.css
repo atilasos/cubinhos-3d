@@ -629,21 +629,42 @@ input[type='checkbox'] {
   vertical-align: middle;
   accent-color: #1aaa60;
 }
-#paletteFull .swatch {
-  width: 61px;
+#paletteFull {
+  width: min(815px, 96%);
+  height: min(730px, 92dvh);
 }
+.block-filters {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:12px 20px;
+}
+.block-filters input { flex:1 1 200px; min-width:0; }
+.block-filters select { flex:1 1 140px; min-width:0; }
+.block-filters button { background:#e9f2fb; }
+#paletteFull .dialog-body { flex:1; padding:6px 20px 16px; }
 #paletteFull .grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  display:grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(99px,100%),1fr));
+  gap:8px;
 }
-#paletteFull h3 {
-  margin-top: 12px;
+#paletteFull .swatch {
+  width:100%;
+  aspect-ratio:auto;
+  flex-direction:column;
+  gap:4px;
+  justify-content:flex-start;
+  font-size:13px;
+  line-height:1.15;
+  overflow-wrap:anywhere;
+  padding:8px 5px;
 }
-#paletteFull input {
-  width: 100%;
-}
+#paletteFull .swatch canvas { width:58px; }
+#paletteFull .dialog-actions { padding:6px 16px; font-size:14px; font-weight:800; }
+#paletteFull .dialog-actions button { min-width:44px; min-height:40px; margin-bottom:3px; padding:6px; }
+#paletteFull .dialog-actions svg { display:block; }
+#rotateBlock, #flipBlock { background:#e2f4ff; color:#1455a1; font-size:clamp(11px,1.3vw,15px); padding:10px 6px; }
+#rotateBlock[hidden], #flipBlock[hidden] { display:none; }
 .cards,
 .views-grid {
   display: grid;
@@ -1381,8 +1402,7 @@ input[type='checkbox'] {
   .blueprint {
     width: calc((92dvh - 390px) * (var(--n) + 1) / (var(--rows) + 1));
     max-width: min(100%, calc((var(--n) + 1) * 52px));
-    min-width: min(100%, calc((var(--n) + 1) * 17px));
-    font-size: min(var(--size), 1.85vh);
+    min-width: calc((var(--n) + 1) * 19px);
   }
 }
 @media print {
@@ -1408,4 +1428,21 @@ input[type='checkbox'] {
     border-top: 1px solid #afcde6;
     padding-top: 3mm;
   }
+}
+
+@media screen {
+  .map-scroll { max-height: min(62dvh, 590px); }
+  .blueprint { font-size: clamp(11px, var(--size), 15px); }
+  .blueprint > span {
+    position: sticky;
+    left: 0;
+    background: white;
+    box-shadow: 0 0 0 1px white;
+    z-index: 1;
+  }
+  .blueprint > span.column-name {
+    top: 0;
+    left: auto;
+  }
+  .blueprint > span:first-child { left: 0; z-index: 2; }
 }

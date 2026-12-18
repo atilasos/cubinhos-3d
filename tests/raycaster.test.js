@@ -157,7 +157,7 @@ test('raio que entra exatamente na fronteira do mundo não devolve null', () => 
   assert.deepEqual(hit.ghostVoxel, [16, 0, 16]);
 });
 
-test('vista de frente: raio quase horizontal entra por z=32 e parte a fila do chão', () => {
+test('vista de frente: raio quase horizontal entra por z=64 e parte a fila do chão', () => {
   const model = createModel();
   setVoxel(model, 12, 0, 15, 'minecraft:grass_block');
   // Câmara FRENTE (fora do mundo, +z), apontada ao centro da face frontal.
@@ -167,10 +167,10 @@ test('vista de frente: raio quase horizontal entra por z=32 e parte a fila do ch
   assert.deepEqual(hit.normal, [0, 0, 1]);
 });
 
-test('vista oblíqua alcança o centro de todos os 1024 quadrados do chão', () => {
+test('vista oblíqua alcança o centro de todos os 4096 quadrados do chão', () => {
   const model = createModel();
-  const origin = [45, 65, 56];
-  for (let x=0; x<32; x++) for (let z=0; z<32; z++) {
+  const origin = [84, 125, 108];
+  for (let x=0; x<64; x++) for (let z=0; z<64; z++) {
     const dir = [x+.5-origin[0], -origin[1], z+.5-origin[2]];
     const hit = castRay(model, {origin, dir});
     assert.deepEqual(hit?.ghostVoxel, [x, 0, z]);

@@ -1,10 +1,10 @@
-import { createModel, getVoxel, setVoxel } from './model.js';
+import { DEFAULT_SIZE, createModel, getVoxel, setVoxel } from './model.js';
 import { contentBounds } from './views.js';
-import { NbtWriter, parseNbt } from './nbt.js';
+import { BLOCK_BY_ID, blockVersion, variant } from './blocks.js';
+import { NbtWriter, isByte, parseNbt } from './nbt.js';
 
 const AIR = 'minecraft:air';
 const BLOCK_VERSION = 17959425;
-const MAX_IMPORT_SIZE = 32;
 
 export function flattenIndexZYX(size, x, y, z) {
   return x * size.y * size.z + y * size.z + z;
@@ -32,17 +32,44 @@ export function buildPalette(model) {
 export function cropToBuild(model) {
   const bounds = contentBounds(model);
   if (!bounds) return null;
-  const {min,max} = bounds;
-  const result = createModel({x:max.x-min.x+1, y:max.y-min.y+1, z:max.z-min.z+1});
-  for (let x=min.x;x<=max.x;x++) for (let y=min.y;y<=max.y;y++) for (let z=min.z;z<=max.z;z++) {
-    setVoxel(result,x-min.x,y-min.y,z-min.z,getVoxel(model,x,y,z));
-  }
+  const { min, max } = bounds;
+  const result = createModel({ x: max.x - min.x + 1, y: max.y - min.y + 1, z: max.z - min.z + 1 });
+  for (let x = min.x; x <= max.x; x++)
+    for (let y = min.y; y <= max.y; y++)
+      for (let z = min.z; z <= max.z; z++) {
+        setVoxel(result, x - min.x, y - min.y, z - min.z, getVoxel(model, x, y, z));
+      }
   return result;
 }
 
 export function exportMcStructure(model) {
   const palette = buildPalette(model);
-  const paletteIndex = new Map(palette.map((id, index) => [id, index]));
+  const entries = [];
+  const indices = new Map();
+  function add(entry) {
+    const signature = JSON.stringify(entry);
+    if (!indices.has(signature)) {
+      indices.set(signature, entries.length);
+      entries.push(entry);
+    }
+    return indices.get(signature);
+  }
+  const paletteIndex = new Map(
+    palette.map((key) => {
+      const block = BLOCK_BY_ID[key];
+      return [
+        key,
+        [
+          add({
+            name: block?.id ?? key,
+            states: block?.states ?? {},
+            version: block ? blockVersion(block) : BLOCK_VERSION,
+          }),
+          block?.secondary ? add(block.secondary) : -1,
+        ],
+      ];
+    }),
+  );
   const volume = model.size.x * model.size.y * model.size.z;
   const primary = new Array(volume).fill(0);
   const secondary = new Array(volume).fill(-1);
@@ -51,7 +78,7 @@ export function exportMcStructure(model) {
     for (let y = 0; y < model.size.y; y += 1) {
       for (let z = 0; z < model.size.z; z += 1) {
         const flat = flattenIndexZYX(model.size, x, y, z);
-        primary[flat] = paletteIndex.get(getVoxel(model, x, y, z) || AIR) ?? 0;
+        [primary[flat], secondary[flat]] = paletteIndex.get(getVoxel(model, x, y, z) || AIR);
       }
     }
   }
@@ -65,11 +92,20 @@ export function exportMcStructure(model) {
       writer.emptyCompoundList('entities');
       writer.compound('palette', () => {
         writer.compound('default', () => {
-          writer.compoundList('block_palette', palette.map((blockId) => (itemWriter) => {
-            itemWriter.string('name', blockId);
-            itemWriter.emptyCompound('states');
-            itemWriter.int('version', BLOCK_VERSION);
-          }));
+          writer.compoundList(
+            'block_palette',
+            entries.map(({ name, states, version }) => (itemWriter) => {
+              itemWriter.string('name', name);
+              itemWriter.compound('states', () => {
+                for (const [key, value] of Object.entries(states)) {
+                  if (typeof value === 'boolean') itemWriter.byte(key, Number(value));
+                  else if (typeof value === 'string') itemWriter.string(key, value);
+                  else itemWriter.int(key, value);
+                }
+              });
+              itemWriter.int('version', version);
+            }),
+          );
           writer.emptyCompound('block_position_data');
         });
       });
@@ -85,21 +121,18 @@ export function importMcStructure(bytes) {
   const volume = size.x * size.y * size.z;
   const structure = requiredCompound(root.structure, 'structure');
   const blockIndices = readBlockIndices(structure.block_indices, volume);
-  const palette = readPalette(structure.palette, warnings);
+  const palette = readPalette(structure.palette);
 
   if (Array.isArray(structure.entities) && structure.entities.length > 0) {
-    warnings.push('O ficheiro tinha entidades. Foram ignoradas para manter o projeto simples.');
+    warnings.push('As entidades ficam de fora.');
   }
 
   const defaultPalette = structure.palette?.default;
   if (defaultPalette?.block_position_data && Object.keys(defaultPalette.block_position_data).length > 0) {
-    warnings.push('O ficheiro tinha dados avançados de blocos. Foram ignorados.');
+    warnings.push('Dados avançados como textos e inventários não são guardados.');
   }
 
-  if (blockIndices[1]?.some((index) => index > 0)) {
-    warnings.push('A camada secundária da estrutura foi ignorada.');
-  }
-
+  const variants = new Map();
   const model = createModel(size);
   const primary = blockIndices[0];
   let invalidPaletteIndexes = 0;
@@ -112,7 +145,13 @@ export function importMcStructure(bytes) {
         if (paletteIndex === -1) {
           block = AIR;
         } else if (Number.isInteger(paletteIndex) && paletteIndex >= 0 && paletteIndex < palette.length) {
-          block = palette[paletteIndex];
+          const second = blockIndices[1][flat];
+          const pair = paletteIndex + ',' + second;
+          if (!variants.has(pair)) {
+            const extra = palette[second];
+            variants.set(pair, variant(palette[paletteIndex], extra?.name === AIR ? null : extra));
+          }
+          block = variants.get(pair);
         } else {
           invalidPaletteIndexes += 1;
         }
@@ -122,7 +161,9 @@ export function importMcStructure(bytes) {
   }
 
   if (invalidPaletteIndexes > 0) {
-    warnings.push(`${invalidPaletteIndexes} blocos tinham índices de paleta inválidos e foram tratados como ar.`);
+    warnings.push(
+      `${invalidPaletteIndexes} blocos tinham índices de paleta inválidos e foram tratados como ar.`,
+    );
   }
 
   return { model, warnings };
@@ -138,8 +179,10 @@ function readSize(value) {
     if (!Number.isInteger(dimension) || dimension <= 0) {
       throw new Error(`O tamanho ${axis} da estrutura é inválido.`);
     }
-    if (dimension > MAX_IMPORT_SIZE) {
-      throw new Error(`Esta estrutura tem ${dimension} blocos no eixo ${axis}; o Cubinhos 3D suporta até ${MAX_IMPORT_SIZE}.`);
+    if (dimension > DEFAULT_SIZE[axis]) {
+      throw new Error(
+        `Esta estrutura tem ${dimension} blocos no eixo ${axis}; o Cubinhos 3D suporta até ${DEFAULT_SIZE[axis]}.`,
+      );
     }
   }
   return size;
@@ -157,21 +200,18 @@ function readBlockIndices(value, volume) {
   });
 }
 
-function readPalette(value, warnings) {
+function readPalette(value) {
   const paletteRoot = requiredCompound(value, 'palette');
   const defaultPalette = requiredCompound(paletteRoot.default, 'palette.default');
   if (!Array.isArray(defaultPalette.block_palette) || defaultPalette.block_palette.length === 0) {
     throw new Error('O ficheiro .mcstructure não tem uma paleta de blocos válida.');
   }
-  return defaultPalette.block_palette.map((entry, index) => {
+  return defaultPalette.block_palette.map((entry) => {
     const name = typeof entry?.name === 'string' ? entry.name : AIR;
-    if (entry?.states && Object.keys(entry.states).length > 0) {
-      warnings.push(`Estados avançados ignorados no bloco ${name}.`);
-    }
-    if (index === 0 && name !== AIR) {
-      warnings.push('A primeira entrada da paleta não era ar; a estrutura foi importada mesmo assim.');
-    }
-    return name;
+    const states = Object.fromEntries(
+      Object.entries(entry.states ?? {}).map(([k, v]) => [k, isByte(entry.states, k) ? Boolean(v) : v]),
+    );
+    return { name, states, version: entry.version ?? BLOCK_VERSION };
   });
 }
 

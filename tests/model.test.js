@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createModel, setVoxel, getVoxel, fillLayer, serializeModel, deserializeModel, createHistory } from '../src/model.js';
 
-test('model creates a 32×32×32 empty grid', () => {
+test('model creates a 64×32×64 empty grid', () => {
   const model = createModel();
-  assert.deepEqual(model.size, { x: 32, y: 32, z: 32 });
-  assert.equal(model.cells.length, 32 * 32 * 32);
+  assert.deepEqual(model.size, { x: 64, y: 32, z: 64 });
+  assert.equal(model.cells.length, 64 * 32 * 64);
   assert.equal(getVoxel(model, 0, 0, 0), 'minecraft:air');
 });
 
@@ -20,14 +20,14 @@ test('setting and clearing a voxel works at valid coordinates', () => {
 test('out-of-bounds edits are rejected safely', () => {
   const model = createModel();
   assert.throws(() => setVoxel(model, -1, 0, 0, 'minecraft:stone'), /out of bounds/);
-  assert.throws(() => getVoxel(model, 32, 0, 0), /out of bounds/);
+  assert.throws(() => getVoxel(model, 64, 0, 0), /out of bounds/);
 });
 
 test('fillLayer modifies only the selected y layer', () => {
   const model = createModel();
   fillLayer(model, 4, 'minecraft:blue_concrete');
   assert.equal(getVoxel(model, 0, 4, 0), 'minecraft:blue_concrete');
-  assert.equal(getVoxel(model, 31, 4, 31), 'minecraft:blue_concrete');
+  assert.equal(getVoxel(model, 63, 4, 63), 'minecraft:blue_concrete');
   assert.equal(getVoxel(model, 0, 3, 0), 'minecraft:air');
   assert.equal(getVoxel(model, 0, 5, 0), 'minecraft:air');
 });

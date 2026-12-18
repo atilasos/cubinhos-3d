@@ -1,11 +1,12 @@
 import { contentBounds, materialCounts } from './views.js';
 import { getVoxel } from './model.js';
-import { BLOCK_BY_ID } from './blocks.js';
+import { blockName, BLOCK_BY_ID } from './blocks.js';
 import { $, icon, celebrate, preview } from './ui.js';
 
+const PRINT_SIDE = 32;
 const air = 'minecraft:air';
 export function column(n) {
-  return (n >= 26 ? 'A' : '') + String.fromCharCode(65 + (n % 26));
+  return (n >= 26 ? column(Math.floor(n / 26) - 1) : '') + String.fromCharCode(65 + (n % 26));
 }
 
 // A1 é sempre o mesmo canto, mesmo quando um piso está vazio ou recuado.
@@ -19,7 +20,7 @@ export function instructions(model) {
     id,
     count,
     key: i + 1,
-    name: (id.endsWith('_concrete') ? 'Betão · ' : '') + BLOCK_BY_ID[id].name,
+    name: (BLOCK_BY_ID[id].id.endsWith('_concrete') ? 'Betão · ' : '') + blockName(id),
     color: BLOCK_BY_ID[id].color,
   }));
   const lookup = new Map(materials.map((m) => [m.id, m]));
@@ -60,14 +61,46 @@ export function rowRuns(row) {
 
 function badge({ color, key }) {
   const [r, g, b] = color.match(/\w\w/g).map((c) => parseInt(c, 16));
-  return `<b style="background:${color};color:${r * 0.299 + g * 0.587 + b * 0.114 > 155 ? '#112238' : 'white'}">${key}</b>`;
+  return `<b style="${key >= 100 ? 'font-size:.77em;' : ''}background:${color};color:${r * 0.299 + g * 0.587 + b * 0.114 > 155 ? '#112238' : 'white'}">${key}</b>`;
+}
+
+// Dividir a impressão sem reiniciar as coordenadas facilita trabalhar por equipas.
+export function printTiles(layer) {
+  const tiles = [];
+  const width = layer.rows[0].length,
+    depth = layer.rows.length;
+  const w = width > PRINT_SIDE ? Math.ceil(width / 2) : width;
+  const h = depth > PRINT_SIDE ? Math.ceil(depth / 2) : depth;
+  for (let z = 0; z < depth; z += h)
+    for (let x = 0; x < width; x += w) {
+      const rows = layer.rows.slice(z, z + h).map((row) => row.slice(x, x + w));
+      const counts = new Map();
+      for (const row of rows) for (const m of row) if (m) counts.set(m.key, (counts.get(m.key) ?? 0) + 1);
+      if (!counts.size && (layer.total || tiles.length)) continue;
+      const parts = layer.parts
+        .filter((m) => counts.has(m.key))
+        .map((m) => ({ ...m, count: counts.get(m.key) }));
+      tiles.push({
+        rows,
+        parts,
+        x,
+        z,
+        width: rows[0].length,
+        total: parts.reduce((sum, m) => sum + m.count, 0),
+      });
+    }
+  return tiles;
 }
 
 function mapHTML(layer, width) {
-  const head = Array.from({ length: width }, (_, i) => '<span>' + column(i) + '</span>').join('');
-  return `<div class="blueprint" style="--n:${width};--rows:${layer.rows.length};--size:${Math.min(16, 310 / width)}px">
-    <span></span>${head}
-    ${layer.rows.map((row, i) => `<span>${i + 1}</span>${row.map((m) => (m ? badge(m) : '<b></b>')).join('')}`).join('')}
+  const { x = 0, z = 0 } = layer;
+  const head = Array.from(
+    { length: width },
+    (_, i) => '<span class="column-name">' + column(x + i) + '</span>',
+  ).join('');
+  return `<div class="blueprint" style="--n:${width};--rows:${layer.rows.length};--size:${Math.min(16, 310 / Math.max(width, layer.rows.length))}px">
+    <span class="column-name"></span>${head}
+    ${layer.rows.map((row, i) => `<span>${z + i + 1}</span>${row.map((m) => (m ? badge(m) : '<b></b>')).join('')}`).join('')}
     </div><div class="front">↑ Frente da obra ↑</div>`;
 }
 
@@ -78,7 +111,7 @@ function list(parts) {
     parts
       .map(
         (m) =>
-          `<li>${badge(m)}<span>${m.name}<small>${m.id.slice(10)}</small></span><strong>× ${m.count}</strong></li>`,
+          `<li>${badge(m)}<span>${m.name}<small>${BLOCK_BY_ID[m.id].id.replace(/^minecraft:/, '')}</small></span><strong>× ${m.count}</strong></li>`,
       )
       .join('') +
     '</ul>'
@@ -126,7 +159,7 @@ export function createGuide({ model, images, name, openViews, openExport, close,
     const total = materials.reduce((sum, m) => sum + m.count, 0);
     body.innerHTML = `
       <div class="between"><strong data-name></strong>${width} × ${depth} no chão · ${layers.length} de altura · ${total} blocos</div>
-      <p>Marca o canto de trás à esquerda (A1). Avança para a direita pelas letras e para ti pelas filas. Cada número indica o material de um bloco. Deixa os quadrados sem número vazios.</p>
+      <p>Marca o canto de trás à esquerda (A1). Avança para a direita pelas letras e para ti pelas filas. Cada número indica o material de um bloco. Deixa os quadrados sem número vazios. No mapa, o norte fica em cima e o este à direita.</p>
       <div class="guide-nav"><button data-prev ${!step ? 'disabled' : ''}>${icon('arrow-left')} Voltar</button>
       <select aria-label="Camada">${layers.map((l, i) => `<option value="${i}" ${step === i ? 'selected' : ''}>Camada ${i + 1} de ${layers.length}</option>`).join('')}</select>
       <button data-next class="primary">${step + 1 === layers.length ? 'Terminar' : 'Seguinte'}${icon('arrow-right')}</button></div>
@@ -204,30 +237,39 @@ export function createGuide({ model, images, name, openViews, openExport, close,
     $('printGuide')?.remove();
     const sheet = document.createElement('div');
     sheet.id = 'printGuide';
-    sheet.innerHTML =
-      `<h2></h2><p>Reserva ${width} × ${depth} blocos no chão e ${layers.length} em altura. A1 fica atrás à esquerda. As letras seguem para a direita e as filas avançam para ti. Os números indicam o material. Deixa os quadrados sem número vazios.</p>
-      ${list(materials)}` +
-      layers
-        .map(
-          (layer, i) => `<section><h2>Camada ${i + 1} de ${layers.length} · ${layer.total} blocos</h2>
-      ${mapHTML(layer, width)}${list(layer.parts)}</section>`,
-        )
-        .join('');
-    if (layers.length === 1) {
+    const divided = width > PRINT_SIDE || depth > PRINT_SIDE;
+    sheet.innerHTML = `<h2></h2><p>Reserva ${width} × ${depth} blocos no chão e ${layers.length} em altura. A1 fica atrás à esquerda. As letras seguem para a direita e as filas avançam para ti. Os números indicam o material. Deixa os quadrados sem número vazios. No mapa, o norte fica em cima e o este à direita.</p>
+      ${divided ? '<p>Cada folha mostra uma parte da camada. Usa as letras e os números para juntar as folhas. As zonas omitidas ficam vazias.</p>' : ''}
+      ${list(materials)}`;
+    if (layers.length === 1 && !divided) {
       sheet.classList.add('single');
-      sheet.querySelector('section').remove();
       sheet.querySelector('p').insertAdjacentHTML('afterend', mapHTML(layers[0], width));
       sheet.insertAdjacentHTML(
         'beforeend',
         '<p>Trabalhem a pares. Um lê as filas e o outro coloca os blocos. Troquem de papéis a meio. Quantos blocos usaram ao todo?</p>',
       );
+    } else {
+      layers.forEach((layer, i) => {
+        for (const tile of printTiles(layer)) {
+          const label =
+            divided && tile.total
+              ? ` · ${column(tile.x)}${tile.z + 1} a ${column(tile.x + tile.width - 1)}${tile.z + tile.rows.length}`
+              : '';
+          sheet.insertAdjacentHTML(
+            'beforeend',
+            `<section><h2>Camada ${i + 1} de ${layers.length}${label} · ${tile.total} blocos</h2>
+            ${tile.total ? mapHTML(tile, tile.width) : ''}${list(tile.parts)}</section>`,
+          );
+        }
+      });
     }
     sheet.querySelector('h2').textContent = name() + ' · Guia Minecraft';
     const piece = [];
     layers.forEach(({ rows }, y) =>
       rows.forEach((row, z) =>
         row.forEach((material, x) => {
-          if (material) piece.push([x, y, z, material.id]);
+          if (material && !(row[x + 1] && rows[z + 1]?.[x] && layers[y + 1]?.rows[z][x]))
+            piece.push([x, y, z, material.id]);
         }),
       ),
     );

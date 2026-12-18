@@ -1,16 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCKS, BLOCK_BY_ID, paletteBlocks, blockColor, blockName } from '../src/blocks.js';
+import { bedrockGroups } from '../src/bedrock-data.js';
 import { ATLASES } from '../src/atlas.js';
 
-test('paletteBlocks has exactly 64 non-air blocks', () => {
-  assert.equal(paletteBlocks().length, 64);
+test('todos os identificadores Bedrock e três blocos antigos do castelo estão disponíveis', () => {
+  const names = bedrockGroups.flatMap(([, keys]) => keys.split(' '));
+  assert.equal(names.length, 1493);
+  assert.equal(paletteBlocks().length, 1495);
+  for (const k of [...names, 'yellow_flower', 'stonebrick', 'double_stone_block_slab']) {
+    const id = 'minecraft:' + k;
+    assert.equal(BLOCK_BY_ID[id].id, id);
+    if (k !== 'air') assert.ok(BLOCK_BY_ID[id].atlas);
+  }
 });
 
-test('palette contains 16 natural + 32 color + 16 special', () => {
-  const counts = { natural: 0, color: 0, special: 0 };
+test('os atlas originais mantêm os 64 blocos e o novo atlas acrescenta 1431', () => {
+  const counts = { natural: 0, color: 0, special: 0, bedrock: 0 };
   for (const b of paletteBlocks()) counts[b.atlas] += 1;
-  assert.deepEqual(counts, { natural: 16, color: 32, special: 16 });
+  assert.deepEqual(counts, { natural: 16, color: 32, special: 16, bedrock: 1431 });
 });
 
 test('all block ids are unique', () => {

@@ -80,15 +80,15 @@ export function createTools(model, onChange = () => {}) {
   }
 
   function floodFill(sx, sy, sz, matchId, nextId, sink) {
-    if (matchId === nextId) return;
+    if (matchId === nextId || sy < 0 || sy >= model.size.y) return;
     const queue = [[sx, sy, sz]];
     const seen = new Set();
     while (queue.length) {
       const [x, y, z] = queue.pop();
-      const key = (x << 12) | (y << 6) | z;
+      if (x < 0 || z < 0 || x >= model.size.x || z >= model.size.z) continue;
+      const key = x * model.size.z + z;
       if (seen.has(key)) continue;
       seen.add(key);
-      try { assertInBounds(model, x, y, z); } catch { continue; }
       if (getVoxel(model, x, y, z) !== matchId) continue;
       commitChange(x, y, z, nextId, sink);
       queue.push([x + 1, y, z], [x - 1, y, z], [x, y, z + 1], [x, y, z - 1]);
